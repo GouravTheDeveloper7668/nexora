@@ -1,104 +1,105 @@
-# 🚀 NEXORA
+# NEXORA
 
 ### Real-Time Collaborative Engineering & Learning Platform
 
-> **Build. Collaborate. Learn. In Real Time. ⚡**
+> **Build. Collaborate. Learn. In Real Time.**
 
 NEXORA is a production-oriented **real-time collaboration and engineering platform** built to explore and implement real-world software engineering concepts using **Laravel + React + TypeScript**.
 
 The goal of NEXORA is not just to build CRUD features.
+
 It is designed as a single large-scale learning project where concepts such as **WebSockets, Redis, queues, background jobs, WebRTC, collaborative editing, DSA, database optimization, testing, Docker, CI/CD, and AWS deployment** are implemented together in one coherent system.
 
 ---
 
-## 🎯 Project Goal
+## Project Goal
 
 NEXORA is being developed as a **Senior-Level Laravel / Backend / Full-Stack Developer preparation project**.
 
 The project focuses on understanding:
 
-* 🏗️ Application Architecture
-* ⚡ Real-Time Systems
-* 🔄 Distributed Communication
-* 🗄️ Database Design
-* 🚦 Performance & Scalability
-* 🔐 Security
-* ⚙️ Background Processing
-* ⏰ Task Scheduling
-* 🧪 Automated Testing
-* 🐳 Docker & DevOps
-* ☁️ Cloud Deployment
-* 🧠 System Design
+* Application Architecture
+* Real-Time Systems
+* Distributed Communication
+* Database Design
+* Performance & Scalability
+* Security
+* Background Processing
+* Task Scheduling
+* Automated Testing
+* Docker & DevOps
+* Cloud Deployment
+* System Design
 
 ---
 
-# ✨ Core Features
+# Core Features
 
-## 💬 Real-Time Chat
+## Real-Time Chat
 
-* 👤 One-to-one messaging
-* 👥 Group/room chat
-* ⌨️ Typing indicators
-* 🟢 Online/offline presence
-* ✓ Message read status
-* ❤️ Message reactions
-* ↩️ Reply to messages
-* ✏️ Edit messages
-* 🗑️ Delete messages
-* 📎 File attachments
-* 🔔 Real-time notifications
+* One-to-one messaging
+* Group/room chat
+* Typing indicators
+* Online/offline presence
+* Message read status
+* Message reactions
+* Reply to messages
+* Edit messages
+* Delete messages
+* File attachments
+* Real-time notifications
 
 ---
 
-## 🎥 Video Meeting
+## Video Meeting
 
 Powered by **WebRTC**.
 
-* 🎥 Video calling
-* 🎤 Audio calling
-* 🔇 Mute/unmute
-* 📹 Camera control
-* 🖥️ Screen sharing
-* 👥 Multiple participants
-* ✋ Raise hand
-* 🚪 Join/leave events
-* 🟢 Participant presence
-* 🔄 Connection/reconnection handling
+* Video calling
+* Audio calling
+* Mute/unmute
+* Camera control
+* Screen sharing
+* Multiple participants
+* Raise hand
+* Join/leave events
+* Participant presence
+* Connection/reconnection handling
 
 Laravel is used for **signaling, authentication and meeting management**, while WebRTC handles the actual peer-to-peer media communication.
 
 ---
 
-## 🧑‍🏫 Collaborative Blackboard
+## Collaborative Blackboard
 
 A real-time shared whiteboard where multiple users can work together.
 
-* ✏️ Freehand drawing
-* 📏 Lines
-* ▢ Rectangles
-* ⭕ Circles
-* 🔤 Text
-* 🧹 Eraser
-* ↩️ Undo
-* ↪️ Redo
-* 🖱️ Real-time cursors
-* 👥 Multi-user collaboration
-* 💾 Board history
+* Freehand drawing
+* Lines
+* Rectangles
+* Circles
+* Text
+* Eraser
+* Undo
+* Redo
+* Real-time cursors
+* Multi-user collaboration
+* Board history
 
 ---
 
-## 💻 Collaborative Code Editor
+## Collaborative Code Editor
 
 A shared coding environment for multiple users.
 
-* 📝 Monaco Editor
-* 🌈 Syntax highlighting
-* 👥 Multiple users
-* 🖱️ Cursor presence
-* 🔄 Real-time synchronization
-* 📚 Document versions
-* 🔍 Code diff
-* 🧠 Collaborative editing using CRDT concepts
+* Monaco Editor
+* Syntax highlighting
+* Multiple users
+* Cursor presence
+* Real-time synchronization
+* Document versions
+* Code diff
+* Collaborative editing using CRDT concepts
 
 Technologies explored:
 
@@ -109,11 +110,11 @@ Technologies explored:
 
 ---
 
-# 🧠 DSA Lab
+# DSA Lab
 
 NEXORA also contains an interactive DSA learning environment.
 
-### 🔢 Sorting Algorithms
+### Sorting Algorithms
 
 * Bubble Sort
 * Selection Sort
@@ -122,12 +123,12 @@ NEXORA also contains an interactive DSA learning environment.
 * Quick Sort
 * Heap Sort
 
-### 🔎 Searching Algorithms
+### Searching Algorithms
 
 * Linear Search
 * Binary Search
 
-### 🌳 Data Structures
+### Data Structures
 
 * Array
 * Linked List
@@ -141,33 +142,33 @@ NEXORA also contains an interactive DSA learning environment.
 
 Each algorithm focuses on:
 
-* ⏱️ Time Complexity
-* 💾 Space Complexity
-* 🔄 Step-by-step execution
-* 📊 Visualization
-* 🧪 Test cases
+* Time Complexity
+* Space Complexity
+* Step-by-step execution
+* Visualization
+* Test cases
 
 ---
 
-# 📋 Task Management
+# Task Management
 
 Workspace-based task management.
 
-* 📝 Create tasks
-* 👤 Assign users
-* 🚦 Priority
-* 📅 Due dates
-* 📌 Status
-* 💬 Task comments
-* 📎 Attachments
-* 📜 Activity history
-* 🔔 Real-time updates
+* Create tasks
+* Assign users
+* Priority
+* Due dates
+* Status
+* Task comments
+* Attachments
+* Activity history
+* Real-time updates
 
 ### Kanban
 
 ```text
 ┌──────────────┬─────────────────┬──────────────┐
-│ 📝 TODO      │ 🔄 IN PROGRESS  │ ✅ DONE      │
+│ TODO         │ IN PROGRESS     │ DONE         │
 ├──────────────┼─────────────────┼──────────────┤
 │ Login API    │ WebSocket       │ Auth         │
 │ Chat UI      │ Blackboard      │ RBAC         │
@@ -177,34 +178,34 @@ Workspace-based task management.
 
 ---
 
-# 🔔 Real-Time Notification System
+# Real-Time Notification System
 
 NEXORA uses Laravel's notification system with real-time broadcasting.
 
 Examples:
 
 ```text
-🔔 Rahul assigned you a task
+Rahul assigned you a task
 
-💬 Priya mentioned you
+Priya mentioned you
 
-🎥 Meeting starts in 10 minutes
+Meeting starts in 10 minutes
 
-👥 Rahul joined your room
+Rahul joined your room
 
-✅ Your task was completed
+Your task was completed
 ```
 
 Notification channels can include:
 
-* 🗄️ Database
-* 📧 Email
-* ⚡ WebSocket/Broadcast
-* 🌐 Browser notification
+* Database
+* Email
+* WebSocket/Broadcast
+* Browser notification
 
 ---
 
-# ⚙️ Queue & Background Processing
+# Queue & Background Processing
 
 Heavy operations are moved away from the HTTP request cycle.
 
@@ -228,17 +229,17 @@ Notification
 
 Example jobs:
 
-* 📧 SendEmailJob
-* 🔔 SendNotificationJob
-* 📄 GenerateReportJob
-* 📁 ProcessFileJob
-* 🧠 ProcessDSASubmissionJob
-* 🧹 CleanupJob
-* 📊 GenerateAnalyticsJob
+* SendEmailJob
+* SendNotificationJob
+* GenerateReportJob
+* ProcessFileJob
+* ProcessDSASubmissionJob
+* CleanupJob
+* GenerateAnalyticsJob
 
 ---
 
-# ⏰ Scheduler & Cron
+# Scheduler & Cron
 
 NEXORA implements both **Laravel Scheduler** and **Linux Cron**.
 
@@ -280,7 +281,7 @@ Horizon Worker
 
 ---
 
-# 🗄️ Database Architecture
+# Database Architecture
 
 NEXORA uses MySQL with a relational database architecture.
 
@@ -335,65 +336,65 @@ audit_logs
 
 The database is designed to practice:
 
-* 🔗 Relationships
-* 🔐 Foreign keys
-* 🚀 Indexing
-* 🔍 Query optimization
-* 🔄 Transactions
-* 📄 Pagination
-* 🔀 Polymorphic relationships
-* 🧩 Composite indexes
-* 🗑️ Soft deletes
-* ⚡ Eager loading
+* Relationships
+* Foreign keys
+* Indexing
+* Query optimization
+* Transactions
+* Pagination
+* Polymorphic relationships
+* Composite indexes
+* Soft deletes
+* Eager loading
 
 ---
 
-# 🛠️ Technology Stack
+# Technology Stack
 
 ## Backend
 
-| Technology          | Purpose                |
-| ------------------- | ---------------------- |
-| 🐘 PHP              | Backend language       |
-| 🚀 Laravel          | Application framework  |
-| 🔐 Laravel Sanctum  | Authentication         |
-| ⚡ Laravel Reverb    | WebSockets             |
-| 📡 Broadcasting     | Real-time events       |
-| 🔄 Redis            | Cache / Queue / PubSub |
-| ⚙️ Laravel Queue    | Background jobs        |
-| 📊 Laravel Horizon  | Queue monitoring       |
-| ⏰ Laravel Scheduler | Scheduled tasks        |
-| 🗄️ MySQL           | Database               |
+| Technology        | Purpose                |
+| ----------------- | ---------------------- |
+| PHP               | Backend language       |
+| Laravel           | Application framework  |
+| Laravel Sanctum   | Authentication         |
+| Laravel Reverb    | WebSockets             |
+| Broadcasting      | Real-time events       |
+| Redis             | Cache / Queue / PubSub |
+| Laravel Queue     | Background jobs        |
+| Laravel Horizon   | Queue monitoring       |
+| Laravel Scheduler | Scheduled tasks        |
+| MySQL             | Database               |
 
 ## Frontend
 
-| Technology       | Purpose                    |
-| ---------------- | -------------------------- |
-| ⚛️ React         | UI                         |
-| 📘 TypeScript    | Type safety                |
-| ⚡ Vite           | Build tool                 |
-| 🌐 Axios         | API communication          |
-| 💻 Monaco Editor | Code editor                |
-| 🎨 Konva         | Collaborative canvas       |
-| 🔄 Yjs           | Collaborative state / CRDT |
+| Technology    | Purpose                    |
+| ------------- | -------------------------- |
+| React         | UI                         |
+| TypeScript    | Type safety                |
+| Vite          | Build tool                 |
+| Axios         | API communication          |
+| Monaco Editor | Code editor                |
+| Konva         | Collaborative canvas       |
+| Yjs           | Collaborative state / CRDT |
 
 ## DevOps
 
-| Technology        | Purpose             |
-| ----------------- | ------------------- |
-| 🐳 Docker         | Containerization    |
-| 🌐 Nginx          | Web server          |
-| 🐙 GitHub Actions | CI/CD               |
-| ☁️ AWS EC2        | Application hosting |
-| 🗄️ AWS RDS       | Database            |
-| 📦 AWS S3         | File storage        |
-| 🚀 CloudFront     | CDN                 |
-| 🌍 Route53        | DNS                 |
-| 🔒 SSL/TLS        | HTTPS               |
+| Technology     | Purpose             |
+| -------------- | ------------------- |
+| Docker         | Containerization    |
+| Nginx          | Web server          |
+| GitHub Actions | CI/CD               |
+| AWS EC2        | Application hosting |
+| AWS RDS        | Database            |
+| AWS S3         | File storage        |
+| CloudFront     | CDN                 |
+| Route53        | DNS                 |
+| SSL/TLS        | HTTPS               |
 
 ---
 
-# 📦 Important Laravel Packages
+# Important Laravel Packages
 
 ```text
 laravel/sanctum
@@ -417,25 +418,25 @@ pestphp/pest
 
 ---
 
-# 🧪 Testing
+# Testing
 
 Testing is treated as a first-class part of the project.
 
 ### Backend
 
-* 🧪 Unit Tests
-* 🔌 API Tests
-* 🗄️ Database Tests
-* 🔐 Authorization Tests
-* ⚙️ Job Tests
-* 📡 Event Tests
-* 🔔 Notification Tests
+* Unit Tests
+* API Tests
+* Database Tests
+* Authorization Tests
+* Job Tests
+* Event Tests
+* Notification Tests
 
 ### Frontend
 
-* ⚛️ Component Tests
-* 🪝 Hook Tests
-* 🔌 API Integration Tests
+* Component Tests
+* Hook Tests
+* API Integration Tests
 
 Tools:
 
@@ -448,123 +449,123 @@ React Testing Library
 
 ---
 
-# 🔐 Security
+# Security
 
 NEXORA includes practical security considerations around:
 
-* 🔑 Authentication
-* 🛡️ Authorization
-* 👮 RBAC
-* 🚦 Rate limiting
-* 🧹 Input validation
-* 🛑 XSS protection
-* 💉 SQL injection protection
-* 📁 Secure file uploads
-* 🔒 WebSocket authorization
-* 🆔 IDOR protection
-* 🌐 CORS
-* 🔐 Secrets management
-* 🐳 Container isolation
-* ⚠️ Secure code execution
+* Authentication
+* Authorization
+* RBAC
+* Rate limiting
+* Input validation
+* XSS protection
+* SQL injection protection
+* Secure file uploads
+* WebSocket authorization
+* IDOR protection
+* CORS
+* Secrets management
+* Container isolation
+* Secure code execution
 
 ---
 
-# 📈 Performance & Scalability
+# Performance & Scalability
 
 The project intentionally explores:
 
-* ⚡ Redis caching
-* 🗄️ Database indexing
-* 🔍 Query optimization
-* 🚫 N+1 prevention
-* 📄 Pagination
-* 🎯 Cursor pagination
-* ⚙️ Queue workers
-* 🔄 Horizontal scaling
-* 🌐 CDN
-* 📡 WebSocket scaling
-* 🧠 React rendering optimization
+* Redis caching
+* Database indexing
+* Query optimization
+* N+1 prevention
+* Pagination
+* Cursor pagination
+* Queue workers
+* Horizontal scaling
+* CDN
+* WebSocket scaling
+* React rendering optimization
 
 ---
 
-# 🏗️ High-Level Architecture
+# High-Level Architecture
 
 ```text
-                         🌐 React
-                            │
-                            │ REST API
-                            ↓
-                     🚀 Laravel API
-                            │
-             ┌──────────────┼──────────────┐
-             ↓              ↓              ↓
-          🗄️ MySQL       ⚡ Redis       📡 Reverb
-                            │              │
-                            ↓              ↓
-                         Queue        WebSockets
-                            │
-                            ↓
-                         Horizon
-                            │
-                            ↓
-                         Workers
-                            │
-             ┌──────────────┼──────────────┐
-             ↓              ↓              ↓
-          📧 Email        📊 Reports      📁 S3
+                         React
+                           │
+                           │ REST API
+                           ↓
+                     Laravel API
+                           │
+             ┌─────────────┼─────────────┐
+             ↓             ↓             ↓
+          MySQL          Redis         Reverb
+                           │             │
+                           ↓             ↓
+                         Queue       WebSockets
+                           │
+                           ↓
+                        Horizon
+                           │
+                           ↓
+                        Workers
+                           │
+             ┌─────────────┼─────────────┐
+             ↓             ↓             ↓
+          Email          Reports         S3
 
 
-                    🎥 WebRTC
-                  ↙           ↘
-             Browser A       Browser B
+                     WebRTC
+                   ↙        ↘
+              Browser A   Browser B
 ```
 
 ---
 
-# 🚧 Development Roadmap
+# Development Roadmap
 
 The project is developed incrementally.
 
 ```text
-Phase 01 → 🏗️ Foundation
-Phase 02 → 🗄️ Database
-Phase 03 → 🔐 Authentication
-Phase 04 → 👮 RBAC
-Phase 05 → 🏢 Workspace
-Phase 06 → 🚪 Rooms
-Phase 07 → 🔌 REST APIs
-Phase 08 → 💬 Real-Time Chat
-Phase 09 → ⚡ Redis
-Phase 10 → 📡 WebSockets / Reverb
-Phase 11 → 🔔 Notifications
-Phase 12 → ⚙️ Queues
-Phase 13 → 📊 Horizon
-Phase 14 → ⏰ Scheduler / Cron
-Phase 15 → 📋 Task Management
-Phase 16 → 📁 File Storage
-Phase 17 → ☁️ AWS S3
-Phase 18 → 🎥 WebRTC
-Phase 19 → 🖥️ Screen Sharing
-Phase 20 → 🧑‍🏫 Blackboard
-Phase 21 → 💻 Collaborative Editor
-Phase 22 → 🔄 Yjs / CRDT
-Phase 23 → 🧠 DSA
-Phase 24 → 🧪 Code Execution
-Phase 25 → 🔎 Search
-Phase 26 → 📜 Audit Logs
-Phase 27 → 🔐 Security
-Phase 28 → 🧪 Testing
-Phase 29 → 🚀 Performance
-Phase 30 → 🐳 Docker
-Phase 31 → 🔄 CI/CD
-Phase 32 → ☁️ AWS Deployment
-Phase 33 → 📈 Scaling
-Phase 34 → 🧠 System Design
+Phase 01 → Foundation
+Phase 02 → Database
+Phase 03 → Authentication
+Phase 04 → RBAC
+Phase 05 → Workspace
+Phase 06 → Rooms
+Phase 07 → REST APIs
+Phase 08 → Real-Time Chat
+Phase 09 → Redis
+Phase 10 → WebSockets / Reverb
+Phase 11 → Notifications
+Phase 12 → Queues
+Phase 13 → Horizon
+Phase 14 → Scheduler / Cron
+Phase 15 → Task Management
+Phase 16 → File Storage
+Phase 17 → AWS S3
+Phase 18 → WebRTC
+Phase 19 → Screen Sharing
+Phase 20 → Blackboard
+Phase 21 → Collaborative Editor
+Phase 22 → Yjs / CRDT
+Phase 23 → DSA
+Phase 24 → Code Execution
+Phase 25 → Search
+Phase 26 → Audit Logs
+Phase 27 → Security
+Phase 28 → Testing
+Phase 29 → Performance
+Phase 30 → Docker
+Phase 31 → CI/CD
+Phase 32 → AWS Deployment
+Phase 33 → Scaling
+Phase 34 → System Design
 ```
 
 ---
 
-# 🎓 What This Project Demonstrates
+# What This Project Demonstrates
 
 After completing NEXORA, the project should demonstrate practical knowledge of:
 
@@ -604,45 +605,43 @@ System Design
 
 ---
 
-# 💡 Senior-Level Engineering Questions
+# Senior-Level Engineering Questions
 
 NEXORA is intentionally designed to create real engineering problems.
 
-Examples:
-
-### ⚡ Real-Time
+### Real-Time
 
 > How would you support 10,000 concurrent users in a room?
 
-### 🔄 Concurrency
+### Concurrency
 
 > What happens when two users edit the same document simultaneously?
 
-### ⚙️ Queue
+### Queue
 
 > What happens if a worker crashes while processing a job?
 
-### 🔴 Redis
+### Redis
 
 > What happens if Redis becomes unavailable?
 
-### 📡 WebSocket
+### WebSocket
 
 > How does a client reconnect after the WebSocket server crashes?
 
-### 🎥 WebRTC
+### WebRTC
 
 > Why shouldn't Laravel handle the actual video stream?
 
-### 🗄️ Database
+### Database
 
 > Which indexes would you add to the messages table and why?
 
-### 📈 Scaling
+### Scaling
 
 > How would you scale NEXORA from one EC2 instance to multiple application servers?
 
-### 🔐 Security
+### Security
 
 > How would you prevent unauthorized users from joining a private room?
 
@@ -650,7 +649,7 @@ These questions are part of the learning objective of the project.
 
 ---
 
-# 🚀 Development Philosophy
+# Development Philosophy
 
 NEXORA follows a simple rule:
 
@@ -692,15 +691,15 @@ This keeps the project practical instead of artificially over-engineered.
 
 ---
 
-# 📌 Project Status
+# Project Status
 
-🚧 **Currently in active development**
+**Currently in active development**
 
 The project is being built incrementally, with each feature implemented, tested, documented, and reviewed before moving to the next phase.
 
 ---
 
-# 🎯 Final Objective
+# Final Objective
 
 The final objective of NEXORA is to become a complete portfolio project demonstrating the ability to design, develop, test, deploy, monitor, and scale a modern real-time application.
 
@@ -708,17 +707,14 @@ The final objective of NEXORA is to become a complete portfolio project demonstr
 
 **Not just a tutorial project.**
 
-**A complete engineering project. 🚀**
+**A complete engineering project.**
 
 ---
 
-## 👨‍💻 Author
+## Author
 
 **Sonu Bhaiya**
 
 Laravel / PHP Developer
+
 Building NEXORA to explore senior-level backend, real-time systems, architecture, and distributed application development.
-
----
-
-⭐ If you find the architecture or implementation useful, feel free to explore the repository and follow the development journey.

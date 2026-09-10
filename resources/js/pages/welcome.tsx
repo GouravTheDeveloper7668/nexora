@@ -1,790 +1,1298 @@
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import MainLayout from '@/components/mainlayout';
+
+/* ============================================================================
+   NEXORA — Real-Time Collaborative Engineering Platform
+   Light-theme landing page (converted from static HTML/Tailwind/vanilla JS)
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   Shared helpers
+   ------------------------------------------------------------------------- */
+
+function addRipple(e: React.MouseEvent<HTMLElement>) {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const span = document.createElement('span');
+    span.className = 'ripple-el';
+    span.style.width = `${size}px`;
+    span.style.height = `${size}px`;
+    span.style.left = `${e.clientX - rect.left - size / 2}px`;
+    span.style.top = `${e.clientY - rect.top - size / 2}px`;
+    el.appendChild(span);
+    window.setTimeout(() => span.remove(), 620);
+}
+
+function scrollToId(e: React.MouseEvent<HTMLAnchorElement>, id: string, onDone?: () => void) {
+    e.preventDefault();
+    const target = document.querySelector(id);
+    if (target) {
+        const y = target.getBoundingClientRect().top + window.scrollY - 72;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+    onDone?.();
+}
+
+function Reveal({ children, className = '', delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const io = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        setVisible(true);
+                        io.unobserve(entry.target);
+                    }
+                });
+            },
+            { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+        );
+        io.observe(el);
+        return () => io.disconnect();
+    }, []);
+
+    return (
+        <div
+            ref={ref}
+            style={{ transitionDelay: `${delay}ms` }}
+            className={`transition-all duration-700 ease-out ${visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'} ${className}`}
+        >
+            {children}
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Hero + dashboard preview
+   ------------------------------------------------------------------------- */
+
+const ACTIVITY_FEED = [
+    { name: 'Sonu', text: 'deployed the hotfix to staging.' },
+    { name: 'Priya', text: 'left a comment on the PR.' },
+    { name: 'Rahul', text: 'started a screen share.' },
+    { name: 'Aman', text: 'marked task "Retry queue" as done.' },
+    { name: 'Sonu', text: 'reacted to your message.' },
+];
+
+const GRADIENTS = ['from-[#3D5AFE] to-[#06B6D4]', 'from-[#7C3AED] to-[#9333EA]', 'from-[#06B6D4] to-[#3D5AFE]', 'from-[#9333EA] to-[#7C3AED]'];
+
+const TOAST_MESSAGES = ['Rahul joined orbit-core', 'Build #482 passed', 'Priya started a video call', 'New task assigned to you'];
+
+function DashboardPreview() {
+    const [chatLog, setChatLog] = useState([
+        { name: 'Sonu', text: 'pushed a fix to the scheduler queue.', grad: GRADIENTS[0] },
+        { name: 'Priya', text: 'can we pair on the Redis retry logic?', grad: GRADIENTS[1] },
+    ]);
+    const feedIndexRef = useRef(0);
+
+    useEffect(() => {
+        const id = window.setInterval(() => {
+            const next = ACTIVITY_FEED[feedIndexRef.current % ACTIVITY_FEED.length];
+            const grad = GRADIENTS[feedIndexRef.current % GRADIENTS.length];
+            feedIndexRef.current += 1;
+            setChatLog((prev) => {
+                const updated = [...prev, { name: next.name, text: next.text, grad }];
+                return updated.length > 4 ? updated.slice(updated.length - 4) : updated;
+            });
+        }, 3800);
+        return () => window.clearInterval(id);
+    }, []);
+
+    const [toastIdx, setToastIdx] = useState(0);
+    const [toastVisible, setToastVisible] = useState(true);
+
+    useEffect(() => {
+        const id = window.setInterval(() => {
+            setToastVisible(false);
+            window.setTimeout(() => {
+                setToastIdx((i) => (i + 1) % TOAST_MESSAGES.length);
+                setToastVisible(true);
+            }, 400);
+        }, 4200);
+        return () => window.clearInterval(id);
+    }, []);
+
+    return (
+        <div className="relative mx-auto mt-16 max-w-6xl px-4 sm:mt-20 sm:px-8">
+            <div
+                className="pointer-events-none absolute -inset-6 rounded-[28px] opacity-50 blur-2xl"
+                style={{ background: 'linear-gradient(120deg, rgba(61,90,254,0.18), rgba(124,58,237,0.12))' }}
+            />
+
+            <div className="relative overflow-hidden rounded-2xl border border-[#E7E9F1] bg-white shadow-[0_40px_100px_-30px_rgba(15,23,42,0.25)]">
+                <div className="flex items-center gap-2 border-b border-[#E7E9F1] bg-[#FAFBFD] px-4 py-3">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
+                    <span className="ml-3 font-mono text-[11.5px] text-[#9096A8]">app.nexora.dev/room/orbit-core</span>
+                </div>
+
+                <div className="flex h-[520px] flex-col sm:h-[420px] sm:flex-row">
+                    {/* Sidebar */}
+                    <div className="hidden w-[220px] shrink-0 flex-col gap-1 border-r border-[#E7E9F1] bg-[#FAFBFD] p-3.5 sm:flex">
+                        <div className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12.5px] text-[#8A90A2]">
+                            <i className="fa-solid fa-house w-4" /> Overview
+                        </div>
+                        <div className="flex items-center gap-2 rounded-lg bg-[#EEF1FB] px-2.5 py-2 text-[12.5px] font-medium text-[#10121B]">
+                            <i className="fa-solid fa-hashtag w-4 text-[#3D5AFE]" /> orbit-core
+                        </div>
+                        <div className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12.5px] text-[#8A90A2]">
+                            <i className="fa-solid fa-hashtag w-4" /> payments-svc
+                        </div>
+                        <div className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12.5px] text-[#8A90A2]">
+                            <i className="fa-solid fa-code-branch w-4" /> release/2.4
+                        </div>
+
+                        <div className="mb-1.5 mt-4 px-2.5 text-[10px] font-semibold tracking-wide text-[#9096A8]">ONLINE — 4</div>
+                        <div className="flex flex-col gap-1.5 px-2.5">
+                            <div className="flex items-center gap-2 text-[12px] text-[#4B5165]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                Sonu Verma
+                            </div>
+                            <div className="flex items-center gap-2 text-[12px] text-[#4B5165]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                Rahul Sen
+                            </div>
+                            <div className="flex items-center gap-2 text-[12px] text-[#4B5165]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                Priya Nair
+                            </div>
+                            <div className="flex items-center gap-2 text-[12px] text-[#B3B8C6]">
+                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+                                Aman Gupta
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+                        {/* Chat */}
+                        <div className="flex min-h-0 flex-1 flex-col border-r border-[#E7E9F1]">
+                            <div className="flex items-center justify-between border-b border-[#E7E9F1] px-4 py-2.5">
+                                <span className="text-[12.5px] font-semibold text-[#10121B]"># orbit-core</span>
+                                <span className="text-[10.5px] text-[#9096A8]">14 members</span>
+                            </div>
+                            <div className="flex flex-1 flex-col gap-3 overflow-hidden px-4 py-3 text-[12px]">
+                                {chatLog.map((msg, i) => (
+                                    <div key={i} className="flex animate-[fadeIn_.4s_ease] gap-2">
+                                        <div className={`h-6 w-6 shrink-0 rounded-full bg-gradient-to-br ${msg.grad}`} />
+                                        <div>
+                                            <span className="font-semibold text-[#10121B]">{msg.name}</span>{' '}
+                                            <span className="text-[#5B6172]">{msg.text}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                                <div className="flex items-center gap-2">
+                                    <div className="h-6 w-6 shrink-0 rounded-full bg-gradient-to-br from-[#06B6D4] to-[#3D5AFE]" />
+                                    <div className="flex items-center gap-1 rounded-lg bg-[#F1F3F9] px-2.5 py-1.5 text-[#9096A8]">
+                                        <span className="typing-dot h-1 w-1 rounded-full bg-[#9096A8]" />
+                                        <span className="typing-dot h-1 w-1 rounded-full bg-[#9096A8]" />
+                                        <span className="typing-dot h-1 w-1 rounded-full bg-[#9096A8]" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Code editor */}
+                        <div className="flex min-h-0 flex-1 flex-col bg-[#FAFBFD]">
+                            <div className="flex items-center justify-between border-b border-[#E7E9F1] px-4 py-2.5">
+                                <span className="font-mono text-[12px] text-[#4B5165]">queue-worker.ts</span>
+                                <span className="flex items-center gap-1 text-[10.5px] text-emerald-600">
+                                    <i className="fa-solid fa-circle text-[6px]" /> live
+                                </span>
+                            </div>
+                            <pre className="flex-1 overflow-hidden px-4 py-3 font-mono text-[11px] leading-relaxed text-[#4B5165]">
+                                <span className="text-[#7C3AED]">function</span> <span className="text-[#0E7490]">retryJob</span>(job) {'{'}
+                                {'\n'}  <span className="text-[#7C3AED]">let</span> attempt = 0;
+                                {'\n'}  <span className="text-[#7C3AED]">while</span> (attempt &lt; 3) {'{'}
+                                {'\n'}    <span className="text-[#9096A8]">// exponential backoff</span>
+                                {'\n'}    attempt++;
+                                {'\n'}  {'}'}
+                                {'\n'}
+                                {'}'}
+                                <span className="caret text-[#0E7490]" />
+                            </pre>
+                        </div>
+                    </div>
+                </div>
+
+                {/* notification toast */}
+                <div
+                    className="absolute bottom-4 right-4 hidden max-w-[240px] items-center gap-2.5 rounded-xl border border-[#E7E9F1] bg-white/90 px-3.5 py-2.5 shadow-lg backdrop-blur transition-all duration-300 sm:flex"
+                    style={{ opacity: toastVisible ? 1 : 0, transform: toastVisible ? 'translateY(0)' : 'translateY(6px)' }}
+                >
+                    <i className="fa-solid fa-bell text-[13px] text-[#0E7490]" />
+                    <span className="text-[11.5px] text-[#4B5165]">{TOAST_MESSAGES[toastIdx]}</span>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function Hero() {
+    return (
+        <section id="top" className="relative overflow-hidden pb-20 pt-36 sm:pb-28 sm:pt-44">
+            <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                    backgroundImage:
+                        'linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px)',
+                    backgroundSize: '44px 44px',
+                    maskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%)',
+                    WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%)',
+                }}
+            />
+            <div
+                className="pointer-events-none absolute left-1/2 top-[-10%] h-[500px] w-[900px] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+                style={{ background: 'radial-gradient(closest-side, rgba(61,90,254,0.22), transparent 70%)' }}
+            />
+
+            <div className="relative mx-auto max-w-5xl px-5 text-center sm:px-8">
+                <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#E7E9F1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#4B5165] shadow-sm">
+                    <span className="relative flex h-2 w-2">
+                        <span className="pulse-dot absolute inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                    </span>
+                    All systems operational
+                </div>
+
+                <h1 className="mx-auto max-w-4xl text-[2.35rem] font-extrabold leading-[1.12] tracking-tight text-[#10121B] sm:text-6xl sm:leading-[1.08]">
+                    Where Engineering Happens in <span className="bg-gradient-to-r from-[#3D5AFE] to-[#7C3AED] bg-clip-text text-transparent">Real Time</span>.
+                </h1>
+
+                <p className="mx-auto mt-6 max-w-2xl text-[15.5px] leading-relaxed text-[#5B6172] sm:text-lg">
+                    NEXORA is a real-time collaborative engineering platform where teams communicate, code, learn, and build together — from anywhere.
+                </p>
+
+                <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                    <a
+                        href="#platform"
+                        onClick={(e) => {
+                            scrollToId(e, '#platform');
+                            addRipple(e);
+                        }}
+                        className="ripple relative w-full overflow-hidden rounded-lg bg-gradient-to-r from-[#3D5AFE] to-[#7C3AED] px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(61,90,254,0.55)] transition hover:brightness-105 sm:w-auto"
+                    >
+                        Explore Platform
+                    </a>
+                    <a
+                        href="#architecture"
+                        onClick={(e) => {
+                            scrollToId(e, '#architecture');
+                            addRipple(e);
+                        }}
+                        className="ripple relative w-full overflow-hidden rounded-lg border border-[#E7E9F1] bg-white px-6 py-3 text-[14.5px] font-semibold text-[#2B3145] transition hover:border-[#C7CCDC] hover:bg-[#F7F8FC] sm:w-auto"
+                    >
+                        View Architecture <i className="fa-solid fa-arrow-right-long ml-1.5 text-[12px]" />
+                    </a>
+                </div>
+            </div>
+
+            <DashboardPreview />
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Real-time section
+   ------------------------------------------------------------------------- */
+
+const REALTIME_CARDS = [
+    {
+        icon: 'fa-comments',
+        color: '#3D5AFE',
+        title: 'Real-Time Chat',
+        desc: 'WebSocket-powered communication with presence, typing indicators, reactions and read receipts.',
+    },
+    {
+        icon: 'fa-video',
+        color: '#7C3AED',
+        title: 'Video Meetings',
+        desc: 'Browser-based video over WebRTC with screen sharing, participant presence and meeting controls.',
+    },
+    {
+        icon: 'fa-people-arrows',
+        color: '#0E7490',
+        title: 'Collaborative Workspace',
+        desc: 'Multiple people work in the same board, task space and engineering environment at once.',
+    },
+    {
+        icon: 'fa-bolt',
+        color: '#9333EA',
+        title: 'Live Notifications',
+        desc: 'Events propagate instantly across every connected client — no constant polling required.',
+    },
+];
+
+function RealtimeSection() {
+    return (
+        <section className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-14 max-w-2xl">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">Built for Real-Time Collaboration</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">
+                        Every action inside NEXORA — a message, a cursor move, a completed task — propagates to every connected client in
+                        milliseconds. People, actions, and data stay in sync without refreshing, polling, or waiting.
+                    </p>
+                </Reveal>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {REALTIME_CARDS.map((card, i) => (
+                        <Reveal key={card.title} delay={i * 60}>
+                            <div className="card-lift h-full rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm">
+                                <div
+                                    className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg border"
+                                    style={{ backgroundColor: `${card.color}14`, borderColor: `${card.color}33` }}
+                                >
+                                    <i className={`fa-solid ${card.icon} text-[16px]`} style={{ color: card.color }} />
+                                </div>
+                                <h3 className="mb-2 text-[15px] font-semibold text-[#10121B]">{card.title}</h3>
+                                <p className="text-[13px] leading-relaxed text-[#5B6172]">{card.desc}</p>
+                            </div>
+                        </Reveal>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Platform features
+   ------------------------------------------------------------------------- */
+
+const PLATFORM_FEATURES = [
+    { icon: 'fa-comment-dots', color: '#3D5AFE', title: 'Real-Time Chat', desc: 'Channels, threads and DMs synced instantly.' },
+    { icon: 'fa-video', color: '#7C3AED', title: 'Video Meetings', desc: 'Low-latency calls with adaptive quality.' },
+    { icon: 'fa-display', color: '#0E7490', title: 'Screen Sharing', desc: 'Share a tab, window, or full display.' },
+    { icon: 'fa-chalkboard', color: '#9333EA', title: 'Collaborative Blackboard', desc: 'A shared canvas for diagrams and ideas.' },
+    { icon: 'fa-code', color: '#3D5AFE', title: 'Collaborative Code Editor', desc: 'Multiple cursors, one file, zero conflicts.' },
+    { icon: 'fa-diagram-project', color: '#0E7490', title: 'DSA Visualizer', desc: 'Watch algorithms run step by step.' },
+    { icon: 'fa-list-check', color: '#7C3AED', title: 'Task Management', desc: 'Boards, sprints and assignments in sync.' },
+    { icon: 'fa-bell', color: '#9333EA', title: 'Notification Engine', desc: 'Event-driven alerts across every client.' },
+    { icon: 'fa-folder-open', color: '#0E7490', title: 'File Sharing', desc: 'Drop files directly into any room.' },
+    { icon: 'fa-chart-line', color: '#3D5AFE', title: 'Analytics', desc: 'Track engineering velocity over time.' },
+    { icon: 'fa-user-shield', color: '#7C3AED', title: 'Role-Based Access Control', desc: 'Fine-grained permissions per workspace.' },
+    { icon: 'fa-clipboard-list', color: '#9333EA', title: 'Audit Logs', desc: 'A traceable record of every change.' },
+];
+
+function PlatformFeatures() {
+    return (
+        <section id="platform" className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-14 max-w-2xl">
+                    <h2 id="features" className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl scroll-mt-24">
+                        One Platform. Multiple Engineering Workflows.
+                    </h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">
+                        Communication, code, and coordination, in one connected surface — so teams stop switching tools mid-thought.
+                    </p>
+                </Reveal>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {PLATFORM_FEATURES.map((f, i) => (
+                        <Reveal key={f.title} delay={(i % 3) * 60}>
+                            <div className="card-lift flex h-full items-start gap-4 rounded-2xl border border-[#E7E9F1] bg-white p-5 shadow-sm">
+                                <i className={`fa-solid ${f.icon} w-6 pt-0.5 text-[17px]`} style={{ color: f.color }} />
+                                <div>
+                                    <h4 className="mb-1 text-[14px] font-semibold text-[#10121B]">{f.title}</h4>
+                                    <p className="text-[12.5px] text-[#5B6172]">{f.desc}</p>
+                                </div>
+                            </div>
+                        </Reveal>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Collaborative code editor section
+   ------------------------------------------------------------------------- */
+
+function CodeEditorSection() {
+    return (
+        <section className="relative overflow-hidden border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2">
+                <Reveal>
+                    <h2 className="text-3xl font-bold leading-tight tracking-tight text-[#10121B] sm:text-4xl">Code Together. In Real Time.</h2>
+                    <p className="mt-5 text-[15px] leading-relaxed text-[#5B6172]">
+                        Open the same file with your team and see every keystroke, selection, and cursor move as it happens. NEXORA's
+                        collaborative editor is built for pairing, reviewing, and debugging together — without leaving the room.
+                    </p>
+                    <ul className="mt-7 space-y-3.5">
+                        <li className="flex items-center gap-3 text-[13.5px] text-[#2B3145]">
+                            <i className="fa-solid fa-i-cursor w-4 text-[#3D5AFE]" />
+                            Multiple live cursors with named presence
+                        </li>
+                        <li className="flex items-center gap-3 text-[13.5px] text-[#2B3145]">
+                            <i className="fa-solid fa-code-compare w-4 text-[#7C3AED]" />
+                            Conflict-free simultaneous edits
+                        </li>
+                        <li className="flex items-center gap-3 text-[13.5px] text-[#2B3145]">
+                            <i className="fa-solid fa-comment-dots w-4 text-[#0E7490]" />
+                            Inline discussion tied to a line of code
+                        </li>
+                    </ul>
+                </Reveal>
+
+                <Reveal className="relative">
+                    <div className="overflow-hidden rounded-2xl border border-[#E7E9F1] bg-white shadow-[0_30px_80px_-30px_rgba(15,23,42,0.25)]">
+                        <div className="flex items-center justify-between border-b border-[#E7E9F1] bg-[#FAFBFD] px-4 py-3">
+                            <div className="flex items-center gap-2">
+                                <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" />
+                                <span className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" />
+                                <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
+                                <span className="ml-3 font-mono text-[11.5px] text-[#9096A8]">sort.js</span>
+                            </div>
+                            <span className="flex items-center gap-1.5 rounded-md bg-[#F1F3F9] px-2 py-1 text-[11px] text-[#5B6172]">
+                                <i className="fa-solid fa-user-group text-[10px]" /> 3 users editing
+                            </span>
+                        </div>
+
+                        <div className="relative overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[1.9]">
+                            <pre className="text-[#2B3145]">
+                                <span className="mr-3 text-[#C2C6D6]">1</span>
+                                <span className="text-[#7C3AED]">function</span> <span className="text-[#0E7490]">bubbleSort</span>(arr) {'{'}
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">2</span>  <span className="text-[#7C3AED]">for</span> (
+                                <span className="text-[#7C3AED]">let</span> i = 0; i &lt; arr.length; i++) {'{'}
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">3</span>    <span className="text-[#7C3AED]">for</span> (
+                                <span className="text-[#7C3AED]">let</span> j = 0; j &lt; arr.length - i - 1; j++) {'{'}
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">4</span>      <span className="text-[#7C3AED]">if</span> (arr[j] &gt;
+                                arr[j + 1]) {'{'}
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">5</span>        [arr[j], arr[j + 1]] =
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">6</span>          [arr[j + 1], arr[j]];
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">7</span>      {'}'}
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">8</span>    {'}'}
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">9</span>  {'}'}
+                                {'\n'}
+                                <span className="mr-3 text-[#C2C6D6]">10</span>
+                                {'}'}
+                            </pre>
+
+                            <span className="absolute" style={{ top: 34, left: 158 }}>
+                                <span className="block h-[15px] w-[2px] bg-[#3D5AFE]" />
+                                <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-[#3D5AFE] px-1.5 py-0.5 text-[9.5px] text-white">
+                                    Sonu
+                                </span>
+                            </span>
+                            <span className="absolute" style={{ top: 72, left: 236 }}>
+                                <span className="block h-[15px] w-[2px] bg-[#7C3AED]" />
+                                <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-[#7C3AED] px-1.5 py-0.5 text-[9.5px] text-white">
+                                    Rahul
+                                </span>
+                            </span>
+                            <span className="absolute" style={{ top: 129, left: 108 }}>
+                                <span className="block h-[15px] w-[2px] bg-[#06B6D4]" />
+                                <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-[#06B6D4] px-1.5 py-0.5 text-[9.5px] text-[#053345]">
+                                    Priya
+                                </span>
+                            </span>
+                        </div>
+                    </div>
+                </Reveal>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   DSA Lab (interactive bubble-sort visualizer)
+   ------------------------------------------------------------------------- */
+
+type SortStep = { type: 'compare' | 'swap' | 'done'; i?: number; j?: number; snapshot?: number[] };
+
+const BASE_ARRAY = [72, 31, 94, 15, 48, 63, 27, 85];
+
+function computeSteps(a: number[]): SortStep[] {
+    const steps: SortStep[] = [];
+    const work = a.slice();
+    const n = work.length;
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+            steps.push({ type: 'compare', i: j, j: j + 1 });
+            if (work[j] > work[j + 1]) {
+                const tmp = work[j];
+                work[j] = work[j + 1];
+                work[j + 1] = tmp;
+                steps.push({ type: 'swap', i: j, j: j + 1, snapshot: work.slice() });
+            }
+        }
+    }
+    steps.push({ type: 'done' });
+    return steps;
+}
+
+function DsaLab() {
+    const [arr, setArr] = useState<number[]>(BASE_ARRAY);
+    const [comparisons, setComparisons] = useState(0);
+    const [swaps, setSwaps] = useState(0);
+    const [speed, setSpeed] = useState(3);
+    const [activeIdx, setActiveIdx] = useState<number[]>([]);
+    const [activeType, setActiveType] = useState<'compare' | 'swap' | null>(null);
+    const [isPaused, setIsPaused] = useState(true);
+    const [isFinished, setIsFinished] = useState(false);
+
+    const stepsRef = useRef<SortStep[]>(computeSteps(BASE_ARRAY));
+    const pointerRef = useRef(0);
+    const timerRef = useRef<number | undefined>(undefined);
+    const speedRef = useRef(3);
+    const pausedRef = useRef(true);
+    const finishedRef = useRef(false);
+
+    useEffect(() => {
+        speedRef.current = speed;
+    }, [speed]);
+
+    const stepForward = useCallback(() => {
+        if (pausedRef.current) return;
+        const steps = stepsRef.current;
+        const step = steps[pointerRef.current];
+        if (!step) return;
+
+        if (step.type === 'compare') {
+            setComparisons((c) => c + 1);
+            setActiveIdx([step.i as number, step.j as number]);
+            setActiveType('compare');
+        } else if (step.type === 'swap') {
+            setSwaps((s) => s + 1);
+            setActiveIdx([step.i as number, step.j as number]);
+            setActiveType('swap');
+            setArr(step.snapshot as number[]);
+        } else {
+            pausedRef.current = true;
+            finishedRef.current = true;
+            setIsPaused(true);
+            setIsFinished(true);
+            setActiveType(null);
+            return;
+        }
+
+        pointerRef.current += 1;
+        const delay = 720 - speedRef.current * 120;
+        timerRef.current = window.setTimeout(stepForward, delay);
+    }, []);
+
+    const reset = useCallback(() => {
+        window.clearTimeout(timerRef.current);
+        pausedRef.current = true;
+        finishedRef.current = false;
+        setIsPaused(true);
+        setIsFinished(false);
+        setArr(BASE_ARRAY.slice());
+        stepsRef.current = computeSteps(BASE_ARRAY);
+        pointerRef.current = 0;
+        setComparisons(0);
+        setSwaps(0);
+        setActiveIdx([]);
+        setActiveType(null);
+    }, []);
+
+    const start = useCallback(() => {
+        if (finishedRef.current) reset();
+        if (!pausedRef.current) return;
+        pausedRef.current = false;
+        setIsPaused(false);
+        stepForward();
+    }, [reset, stepForward]);
+
+    const pause = useCallback(() => {
+        pausedRef.current = true;
+        setIsPaused(true);
+        window.clearTimeout(timerRef.current);
+    }, []);
+
+    useEffect(() => () => window.clearTimeout(timerRef.current), []);
+
+    const maxVal = 100;
+
+    return (
+        <section className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-12 max-w-2xl">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">Understand Algorithms. Don't Just Memorize Them.</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">
+                        A live visualizer built into the platform, so learning a pattern and practicing it happen in the same place.
+                    </p>
+                </Reveal>
+
+                <Reveal>
+                    <div className="rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm sm:p-8">
+                        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                            <div className="flex items-center gap-3">
+                                <i className="fa-solid fa-diagram-project text-[16px] text-[#3D5AFE]" />
+                                <span className="text-[14px] font-semibold text-[#10121B]">Algorithm: Bubble Sort</span>
+                            </div>
+                            <div className="flex flex-wrap gap-2 font-mono text-[11.5px]">
+                                <span className="rounded-md bg-[#F1F3F9] px-2.5 py-1 text-[#5B6172]">
+                                    Complexity: <span className="text-[#10121B]">O(n&sup2;)</span>
+                                </span>
+                                <span className="rounded-md bg-[#F1F3F9] px-2.5 py-1 text-[#5B6172]">
+                                    Comparisons: <span className="text-[#10121B]">{comparisons}</span>
+                                </span>
+                                <span className="rounded-md bg-[#F1F3F9] px-2.5 py-1 text-[#5B6172]">
+                                    Swaps: <span className="text-[#10121B]">{swaps}</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="mb-8 flex h-[180px] items-end justify-center gap-2.5 px-2 sm:gap-4">
+                            {arr.map((val, idx) => {
+                                const isActive = activeIdx.includes(idx);
+                                const bg = isFinished
+                                    ? 'linear-gradient(180deg, #10B981, #06B6D4)'
+                                    : 'linear-gradient(180deg, #3D5AFE, #7C3AED)';
+                                return (
+                                    <div key={idx} className="flex max-w-[64px] flex-1 flex-col items-center gap-2">
+                                        <span className="font-mono text-[10.5px] text-[#5B6172]">{val}</span>
+                                        <div
+                                            className="sort-bar w-full rounded-t-md transition-[height,filter] duration-200"
+                                            style={{
+                                                height: `${(val / maxVal) * 130}px`,
+                                                background: bg,
+                                                filter: isActive ? (activeType === 'swap' ? 'brightness(1.5) hue-rotate(20deg)' : 'brightness(1.3)') : 'none',
+                                            }}
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center gap-3">
+                            <button
+                                onClick={(e) => {
+                                    addRipple(e);
+                                    start();
+                                }}
+                                disabled={!isPaused && !isFinished}
+                                className="ripple relative overflow-hidden rounded-lg bg-gradient-to-r from-[#3D5AFE] to-[#7C3AED] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <i className="fa-solid fa-play mr-1.5 text-[11px]" />
+                                {isFinished ? 'Restart' : 'Start'}
+                            </button>
+                            <button
+                                onClick={(e) => {
+                                    addRipple(e);
+                                    pause();
+                                }}
+                                disabled={isPaused}
+                                className="ripple relative overflow-hidden rounded-lg border border-[#E7E9F1] px-4 py-2 text-[13px] font-medium text-[#2B3145] transition hover:bg-[#F1F3F9] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <i className="fa-solid fa-pause mr-1.5 text-[11px]" />
+                                Pause
+                            </button>
+                            <button
+                                onClick={(e) => {
+                                    addRipple(e);
+                                    reset();
+                                }}
+                                className="ripple relative overflow-hidden rounded-lg border border-[#E7E9F1] px-4 py-2 text-[13px] font-medium text-[#2B3145] transition hover:bg-[#F1F3F9]"
+                            >
+                                <i className="fa-solid fa-rotate-left mr-1.5 text-[11px]" />
+                                Reset
+                            </button>
+                            <label className="ml-2 flex items-center gap-2 text-[12px] text-[#5B6172]">
+                                Speed
+                                <input
+                                    type="range"
+                                    min={1}
+                                    max={5}
+                                    value={speed}
+                                    onChange={(e) => setSpeed(Number(e.target.value))}
+                                    className="w-24 accent-[#3D5AFE]"
+                                />
+                            </label>
+                        </div>
+                    </div>
+                </Reveal>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Blackboard section
+   ------------------------------------------------------------------------- */
+
+function BlackboardSection() {
+    return (
+        <section className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mx-auto mb-12 max-w-2xl text-center">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">Think Together. Draw Together.</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">
+                        A shared canvas for whiteboarding system designs, sketching flows, and thinking out loud as a team.
+                    </p>
+                </Reveal>
+
+                <Reveal className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-[#E7E9F1] bg-white shadow-sm">
+                    <div className="flex items-center justify-between border-b border-[#E7E9F1] bg-[#FAFBFD] px-4 py-3">
+                        <span className="font-mono text-[12px] text-[#9096A8]">board / system-design-v2</span>
+                        <div className="flex items-center -space-x-2">
+                            <div className="h-6 w-6 rounded-full border-2 border-white bg-gradient-to-br from-[#3D5AFE] to-[#06B6D4]" />
+                            <div className="h-6 w-6 rounded-full border-2 border-white bg-gradient-to-br from-[#7C3AED] to-[#9333EA]" />
+                            <div className="h-6 w-6 rounded-full border-2 border-white bg-gradient-to-br from-[#06B6D4] to-[#3D5AFE]" />
+                        </div>
+                    </div>
+
+                    <svg viewBox="0 0 800 340" className="h-[280px] w-full sm:h-[340px]" role="img" aria-label="Whiteboard mockup showing connected shapes representing a system design">
+                        <rect x="0" y="0" width="800" height="340" fill="#FFFFFF" />
+                        <g stroke="rgba(15,23,42,0.05)" strokeWidth={1}>
+                            <line x1="0" y1="42" x2="800" y2="42" />
+                            <line x1="0" y1="84" x2="800" y2="84" />
+                            <line x1="0" y1="126" x2="800" y2="126" />
+                            <line x1="0" y1="168" x2="800" y2="168" />
+                            <line x1="0" y1="210" x2="800" y2="210" />
+                            <line x1="0" y1="252" x2="800" y2="252" />
+                            <line x1="0" y1="294" x2="800" y2="294" />
+                            <line x1="80" y1="0" x2="80" y2="340" />
+                            <line x1="160" y1="0" x2="160" y2="340" />
+                            <line x1="240" y1="0" x2="240" y2="340" />
+                            <line x1="320" y1="0" x2="320" y2="340" />
+                            <line x1="400" y1="0" x2="400" y2="340" />
+                            <line x1="480" y1="0" x2="480" y2="340" />
+                            <line x1="560" y1="0" x2="560" y2="340" />
+                            <line x1="640" y1="0" x2="640" y2="340" />
+                            <line x1="720" y1="0" x2="720" y2="340" />
+                        </g>
+
+                        <rect x="60" y="60" width="130" height="56" rx="10" fill="rgba(61,90,254,0.08)" stroke="#3D5AFE" strokeWidth={1.5} />
+                        <text x="125" y="93" fill="#1E2A6B" fontSize="13" textAnchor="middle" fontFamily="Inter">
+                            Client
+                        </text>
+
+                        <path d="M190 88 L 300 88" stroke="#3D5AFE" strokeWidth={1.5} fill="none" markerEnd="url(#arrow1)" />
+
+                        <rect x="300" y="60" width="150" height="56" rx="10" fill="rgba(124,58,237,0.08)" stroke="#7C3AED" strokeWidth={1.5} />
+                        <text x="375" y="93" fill="#3E2274" fontSize="13" textAnchor="middle" fontFamily="Inter">
+                            API Gateway
+                        </text>
+
+                        <path d="M375 116 L 375 190" stroke="#7C3AED" strokeWidth={1.5} fill="none" markerEnd="url(#arrow2)" />
+
+                        <rect x="230" y="190" width="140" height="56" rx="10" fill="rgba(6,182,212,0.08)" stroke="#0E7490" strokeWidth={1.5} />
+                        <text x="300" y="223" fill="#0B4552" fontSize="13" textAnchor="middle" fontFamily="Inter">
+                            Auth Service
+                        </text>
+
+                        <rect x="400" y="190" width="140" height="56" rx="10" fill="rgba(6,182,212,0.08)" stroke="#0E7490" strokeWidth={1.5} />
+                        <text x="470" y="223" fill="#0B4552" fontSize="13" textAnchor="middle" fontFamily="Inter">
+                            Room Service
+                        </text>
+
+                        <path d="M470 246 L 470 290" stroke="#0E7490" strokeWidth={1.5} fill="none" markerEnd="url(#arrow3)" />
+                        <rect x="400" y="290" width="140" height="40" rx="10" fill="rgba(147,51,234,0.08)" stroke="#9333EA" strokeWidth={1.5} />
+                        <text x="470" y="315" fill="#4A1B7A" fontSize="12.5" textAnchor="middle" fontFamily="Inter">
+                            Redis Pub/Sub
+                        </text>
+
+                        <ellipse cx="620" cy="160" rx="34" ry="18" fill="none" stroke="rgba(15,23,42,0.35)" strokeWidth={1.5} strokeDasharray="4 3" />
+                        <text x="620" y="164" fill="rgba(15,23,42,0.5)" fontSize="11" textAnchor="middle" fontFamily="Inter">
+                            idea?
+                        </text>
+
+                        <circle cx="140" cy="260" r="4" fill="#3D5AFE" />
+                        <text x="150" y="264" fill="rgba(15,23,42,0.55)" fontSize="10.5" fontFamily="Inter">
+                            Sonu
+                        </text>
+                        <circle cx="560" cy="70" r="4" fill="#7C3AED" />
+                        <text x="570" y="74" fill="rgba(15,23,42,0.55)" fontSize="10.5" fontFamily="Inter">
+                            Priya
+                        </text>
+
+                        <defs>
+                            <marker id="arrow1" markerWidth={8} markerHeight={8} refX={6} refY={3} orient="auto">
+                                <path d="M0,0 L6,3 L0,6 Z" fill="#3D5AFE" />
+                            </marker>
+                            <marker id="arrow2" markerWidth={8} markerHeight={8} refX={6} refY={3} orient="auto">
+                                <path d="M0,0 L6,3 L0,6 Z" fill="#7C3AED" />
+                            </marker>
+                            <marker id="arrow3" markerWidth={8} markerHeight={8} refX={6} refY={3} orient="auto">
+                                <path d="M0,0 L6,3 L0,6 Z" fill="#0E7490" />
+                            </marker>
+                        </defs>
+                    </svg>
+                </Reveal>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Architecture section
+   ------------------------------------------------------------------------- */
+
+const FLOW_NODES = [
+    { label: 'React Client', border: '#3D5AFE33', bg: '#3D5AFE0F' },
+    { label: 'Laravel REST API', border: '#7C3AED33', bg: '#7C3AED0F' },
+    { label: 'Redis', border: '#0E749033', bg: '#0E74900F' },
+    { label: 'Laravel Reverb', border: '#9333EA33', bg: '#9333EA0F' },
+    { label: 'WebSocket Clients', border: '#E7E9F1', bg: '#F7F8FC' },
+];
+
+const LARAVEL_CORE = [
+    { icon: 'fa-layer-group', color: '#3D5AFE', label: 'Queue' },
+    { icon: 'fa-briefcase', color: '#7C3AED', label: 'Jobs' },
+    { icon: 'fa-clock', color: '#0E7490', label: 'Scheduler' },
+    { icon: 'fa-bell', color: '#9333EA', label: 'Notifications' },
+    { icon: 'fa-bolt', color: '#3D5AFE', label: 'Events' },
+    { icon: 'fa-tower-broadcast', color: '#7C3AED', label: 'Broadcasting' },
+];
+
+function ArchitectureSection() {
+    return (
+        <section id="architecture" className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-14 max-w-2xl">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">Engineered for Real-Time Systems</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">
+                        A pragmatic architecture built around a single job: get an event from one client to every other client, fast and
+                        reliably.
+                    </p>
+                </Reveal>
+
+                <Reveal className="mb-10 rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm sm:p-10">
+                    <div className="flex flex-col items-center">
+                        {FLOW_NODES.map((node, i) => (
+                            <div key={node.label} className="flex w-full flex-col items-center">
+                                <div
+                                    className="w-full rounded-xl border py-3 text-center text-[13px] font-semibold text-[#10121B] sm:w-64"
+                                    style={{ borderColor: node.border, backgroundColor: node.bg }}
+                                >
+                                    {node.label}
+                                </div>
+                                {i < FLOW_NODES.length - 1 && <div className="flow-line-v flow-line h-8 w-px bg-[#E7E9F1]" />}
+                            </div>
+                        ))}
+                    </div>
+                </Reveal>
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                    <Reveal className="rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm sm:p-8">
+                        <h3 className="mb-5 flex items-center gap-2 text-[14px] font-semibold text-[#10121B]">
+                            <i className="fa-brands fa-laravel text-[15px]" style={{ color: '#FF2D20' }} />
+                            Laravel Core
+                        </h3>
+                        <div className="grid grid-cols-2 gap-3">
+                            {LARAVEL_CORE.map((item) => (
+                                <div key={item.label} className="flex items-center gap-2 rounded-lg bg-[#F7F8FC] px-3 py-2.5 text-[12.5px] text-[#2B3145]">
+                                    <i className={`fa-solid ${item.icon} text-[12px]`} style={{ color: item.color }} />
+                                    {item.label}
+                                </div>
+                            ))}
+                        </div>
+                    </Reveal>
+
+                    <div className="flex flex-col gap-6">
+                        <Reveal className="flex items-center gap-4 rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3D5AFE33] bg-[#3D5AFE14]">
+                                <i className="fa-solid fa-database text-[16px] text-[#3D5AFE]" />
+                            </div>
+                            <div>
+                                <h4 className="text-[13.5px] font-semibold text-[#10121B]">Database</h4>
+                                <p className="text-[12.5px] text-[#5B6172]">MySQL</p>
+                            </div>
+                        </Reveal>
+                        <Reveal className="flex items-center gap-4 rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#7C3AED33] bg-[#7C3AED14]">
+                                <i className="fa-solid fa-box-archive text-[16px] text-[#7C3AED]" />
+                            </div>
+                            <div>
+                                <h4 className="text-[13.5px] font-semibold text-[#10121B]">Storage</h4>
+                                <p className="text-[12.5px] text-[#5B6172]">Amazon S3</p>
+                            </div>
+                        </Reveal>
+                        <Reveal className="flex items-center gap-4 rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#0E749033] bg-[#0E749014]">
+                                <i className="fa-solid fa-server text-[16px] text-[#0E7490]" />
+                            </div>
+                            <div>
+                                <h4 className="text-[13.5px] font-semibold text-[#10121B]">Infrastructure</h4>
+                                <p className="text-[12.5px] text-[#5B6172]">Docker &middot; AWS &middot; CI/CD</p>
+                            </div>
+                        </Reveal>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Technology stack
+   ------------------------------------------------------------------------- */
+
+const TECH_GROUPS = [
+    { title: 'FRONTEND', color: '#3D5AFE', items: [{ icon: 'fa-brands fa-react', label: 'React' }, { icon: 'fa-solid fa-code', label: 'TypeScript' }, { icon: 'fa-solid fa-bolt', label: 'Vite' }] },
+    { title: 'BACKEND', color: '#7C3AED', items: [{ icon: 'fa-brands fa-laravel', label: 'Laravel' }, { icon: 'fa-brands fa-php', label: 'PHP' }, { icon: 'fa-solid fa-plug', label: 'REST API' }] },
+    { title: 'REAL-TIME', color: '#0E7490', items: [{ icon: 'fa-solid fa-tower-broadcast', label: 'Laravel Reverb' }, { icon: 'fa-solid fa-arrows-turn-to-dots', label: 'WebSockets' }, { icon: 'fa-solid fa-video', label: 'WebRTC' }] },
+    { title: 'INFRASTRUCTURE', color: '#9333EA', items: [{ icon: 'fa-solid fa-layer-group', label: 'Redis' }, { icon: 'fa-solid fa-database', label: 'MySQL' }, { icon: 'fa-brands fa-docker', label: 'Docker' }, { icon: 'fa-brands fa-aws', label: 'AWS' }] },
+    { title: 'ENGINEERING', color: '#3D5AFE', items: [{ icon: 'fa-solid fa-vial', label: 'Pest' }, { icon: 'fa-solid fa-flask-vial', label: 'PHPUnit' }, { icon: 'fa-solid fa-magnifying-glass-chart', label: 'Larastan' }, { icon: 'fa-brands fa-github', label: 'GitHub Actions' }] },
+];
+
+function TechnologySection() {
+    return (
+        <section id="technology" className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-14 max-w-2xl">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">The Stack Underneath</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">Chosen for the specific problem each layer solves — not for novelty.</p>
+                </Reveal>
+
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {TECH_GROUPS.map((group, i) => (
+                        <Reveal key={group.title} className={i === 4 ? 'sm:col-span-2 lg:col-span-1' : ''} delay={i * 50}>
+                            <div className="h-full rounded-2xl border border-[#E7E9F1] bg-white p-6 shadow-sm">
+                                <h3 className="mb-4 text-[12px] font-semibold tracking-wide" style={{ color: group.color }}>
+                                    {group.title}
+                                </h3>
+                                <ul className="space-y-3 text-[13.5px] text-[#2B3145]">
+                                    {group.items.map((item) => (
+                                        <li key={item.label} className="flex items-center gap-2.5">
+                                            <i className={`${item.icon} w-4`} />
+                                            {item.label}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </Reveal>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Enterprise features checklist
+   ------------------------------------------------------------------------- */
+
+const ENTERPRISE_ITEMS = [
+    'Authentication & Authorization',
+    'Role-Based Access Control',
+    'API Rate Limiting',
+    'Redis Caching',
+    'Queue Workers',
+    'Scheduled Jobs',
+    'Cron Automation',
+    'Database Transactions',
+    'Audit Logging',
+    'API Documentation',
+    'Automated Testing',
+    'CI/CD',
+    'Monitoring',
+    'Error Handling',
+];
+
+function EnterpriseSection() {
+    return (
+        <section className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-14 max-w-2xl">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">Built With Production Engineering in Mind</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">
+                        The parts of a real system that don't show up in a demo, but decide whether it survives production.
+                    </p>
+                </Reveal>
+
+                <Reveal className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {ENTERPRISE_ITEMS.map((item) => (
+                        <div key={item} className="flex items-center gap-3 rounded-xl border border-[#E7E9F1] bg-white px-4 py-3.5 shadow-sm">
+                            <i className="fa-solid fa-circle-check text-[14px] text-emerald-600" />
+                            <span className="text-[13px] text-[#2B3145]">{item}</span>
+                        </div>
+                    ))}
+                </Reveal>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   How it works
+   ------------------------------------------------------------------------- */
+
+const WORKFLOW_STEPS = [
+    { title: 'Create Workspace', desc: 'Set up a workspace for your team or company.' },
+    { title: 'Create Room', desc: 'Spin up a room scoped to a project or feature.' },
+    { title: 'Invite Team', desc: 'Bring in collaborators with the right role.' },
+    { title: 'Start Meeting', desc: 'Jump on video the moment discussion is needed.' },
+    { title: 'Collaborate', desc: 'Whiteboard the approach together in real time.' },
+    { title: 'Write Code', desc: 'Pair on the implementation in a shared editor.' },
+    { title: 'Solve DSA', desc: 'Sharpen fundamentals with the built-in lab.' },
+    { title: 'Track Tasks', desc: 'Move work through the board as it lands.' },
+    { title: 'Analyze Progress', desc: 'See velocity and activity across the team.' },
+];
+
+function HowItWorksSection() {
+    return (
+        <section id="roadmap" className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-4xl px-5 sm:px-8">
+                <Reveal className="mx-auto mb-14 max-w-2xl text-center">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">How It Works</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">From an empty workspace to a shipped feature, in one continuous flow.</p>
+                </Reveal>
+
+                <Reveal className="relative pl-10 sm:pl-14">
+                    <div className="absolute bottom-2 left-[15px] top-2 w-px bg-[#E7E9F1] sm:left-[19px]" />
+                    <div className="flex flex-col gap-9">
+                        {WORKFLOW_STEPS.map((step, i) => (
+                            <div key={step.title} className="relative flex items-start gap-4">
+                                <span className="absolute -left-10 top-0 flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#3D5AFE] to-[#7C3AED] text-[12px] font-bold text-white sm:-left-14">
+                                    {i + 1}
+                                </span>
+                                <div>
+                                    <h4 className="text-[14.5px] font-semibold text-[#10121B]">{step.title}</h4>
+                                    <p className="mt-1 text-[13px] text-[#5B6172]">{step.desc}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </Reveal>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Stats
+   ------------------------------------------------------------------------- */
+
+const STATS = [
+    { value: '10K+', label: 'Concurrent Users Target' },
+    { value: '50+', label: 'Real-Time Events' },
+    { value: '99.9%', label: 'Availability Goal' },
+    { value: '<100ms', label: 'Target Event Latency' },
+];
+
+function StatsSection() {
+    return (
+        <section className="relative border-t border-[#E7E9F1] py-24 sm:py-28">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-4 text-center">
+                    <span className="rounded-full border border-[#E7E9F1] bg-white px-3 py-1.5 text-[11px] font-medium text-[#5B6172] shadow-sm">
+                        Architecture targets, not measured production metrics
+                    </span>
+                </Reveal>
+                <Reveal className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    {STATS.map((stat) => (
+                        <div key={stat.label} className="rounded-2xl border border-[#E7E9F1] bg-white px-4 py-8 text-center shadow-sm">
+                            <div className="bg-gradient-to-r from-[#3D5AFE] to-[#7C3AED] bg-clip-text font-mono text-3xl font-extrabold text-transparent sm:text-4xl">
+                                {stat.value}
+                            </div>
+                            <p className="mt-2 text-[12.5px] text-[#5B6172]">{stat.label}</p>
+                        </div>
+                    ))}
+                </Reveal>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Security
+   ------------------------------------------------------------------------- */
+
+const SECURITY_ITEMS = [
+    { icon: 'fa-key', color: '#3D5AFE', label: 'Authentication' },
+    { icon: 'fa-user-lock', color: '#7C3AED', label: 'Authorization' },
+    { icon: 'fa-shield-halved', color: '#0E7490', label: 'CSRF Protection' },
+    { icon: 'fa-gauge-high', color: '#9333EA', label: 'Rate Limiting' },
+    { icon: 'fa-check-double', color: '#3D5AFE', label: 'Input Validation' },
+    { icon: 'fa-file-shield', color: '#7C3AED', label: 'Secure File Handling' },
+    { icon: 'fa-lock', color: '#0E7490', label: 'API Permissions' },
+    { icon: 'fa-list-check', color: '#9333EA', label: 'Audit Trails' },
+];
+
+function SecuritySection() {
+    return (
+        <section className="relative border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <Reveal className="mb-14 max-w-2xl">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#10121B] sm:text-4xl">Designed With Security in Mind</h2>
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#5B6172]">Security is treated as a design constraint from the first request, not a layer added afterward.</p>
+                </Reveal>
+
+                <Reveal className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {SECURITY_ITEMS.map((item) => (
+                        <div key={item.label} className="flex items-center gap-3 rounded-2xl border border-[#E7E9F1] bg-white p-5 shadow-sm">
+                            <i className={`fa-solid ${item.icon} text-[15px]`} style={{ color: item.color }} />
+                            <span className="text-[13px] text-[#2B3145]">{item.label}</span>
+                        </div>
+                    ))}
+                </Reveal>
+            </div>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Final CTA + Footer
+   ------------------------------------------------------------------------- */
+
+function FinalCta() {
+    return (
+        <section className="relative overflow-hidden border-t border-[#E7E9F1] py-24 sm:py-32">
+            <div
+                className="pointer-events-none absolute left-1/2 top-1/2 h-[400px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-30 blur-3xl"
+                style={{ background: 'radial-gradient(closest-side, rgba(124,58,237,0.25), transparent 70%)' }}
+            />
+            <Reveal className="relative mx-auto max-w-3xl px-5 text-center sm:px-8">
+                <h2 className="bg-gradient-to-r from-[#10121B] to-[#3D5AFE] bg-clip-text text-3xl font-extrabold leading-tight tracking-tight text-transparent sm:text-5xl">
+                    Build Something That Moves in Real Time.
+                </h2>
+                <p className="mt-6 text-[15px] leading-relaxed text-[#5B6172] sm:text-[16px]">
+                    Explore NEXORA and see how modern Laravel and React systems can work together.
+                </p>
+                <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                    <a
+                        href="#platform"
+                        onClick={(e) => {
+                            scrollToId(e, '#platform');
+                            addRipple(e);
+                        }}
+                        className="ripple relative w-full overflow-hidden rounded-lg bg-gradient-to-r from-[#3D5AFE] to-[#7C3AED] px-7 py-3.5 text-[14.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(61,90,254,0.55)] transition hover:brightness-105 sm:w-auto"
+                    >
+                        Explore Platform
+                    </a>
+                    <a
+                        href="https://github.com"
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={addRipple}
+                        className="ripple relative w-full overflow-hidden rounded-lg border border-[#E7E9F1] bg-white px-7 py-3.5 text-[14.5px] font-semibold text-[#2B3145] transition hover:border-[#C7CCDC] hover:bg-[#F7F8FC] sm:w-auto"
+                    >
+                        <i className="fa-brands fa-github mr-2" />
+                        View on GitHub
+                    </a>
+                </div>
+            </Reveal>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Page-level styles (kept local to this component)
+   ------------------------------------------------------------------------- */
+
+function PageStyles() {
+    return (
+        <style>{`
+            html { scroll-behavior: smooth; }
+            body { background: #FFFFFF; }
+
+            @media (prefers-reduced-motion: reduce) {
+                * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+            }
+
+            a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+                outline: 2px solid #0E7490;
+                outline-offset: 3px;
+                border-radius: 4px;
+            }
+
+            .pulse-dot { position: relative; }
+            .pulse-dot::after {
+                content: ''; position: absolute; inset: -4px; border-radius: 999px;
+                border: 1px solid #34D399; opacity: .6;
+                animation: pulseRing 2.2s ease-out infinite;
+            }
+            @keyframes pulseRing { 0% { transform: scale(0.6); opacity: .7; } 100% { transform: scale(2.1); opacity: 0; } }
+
+            .caret { display: inline-block; width: 2px; height: 1em; background: currentColor; vertical-align: -0.15em; animation: blink 1s steps(1) infinite; }
+            @keyframes blink { 50% { opacity: 0; } }
+
+            .typing-dot { animation: typingBounce 1.2s infinite ease-in-out; }
+            .typing-dot:nth-child(2) { animation-delay: .15s; }
+            .typing-dot:nth-child(3) { animation-delay: .3s; }
+            @keyframes typingBounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-3px); opacity: 1; } }
+
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+            .flow-line { position: relative; overflow: hidden; }
+            .flow-line-v::before {
+                content: ''; position: absolute; left: 0; top: -40%; width: 100%; height: 40%;
+                background: linear-gradient(180deg, transparent, rgba(6,182,212,0.9), transparent);
+                animation: flowMoveV 2.6s linear infinite;
+            }
+            @keyframes flowMoveV { 0% { top: -40%; } 100% { top: 100%; } }
+
+            .card-lift { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, border-color .35s ease; }
+            .card-lift:hover { transform: translateY(-4px); border-color: #C7CCDC; box-shadow: 0 20px 45px -22px rgba(15,23,42,0.18); }
+
+            .ripple { position: relative; overflow: hidden; }
+            .ripple-el {
+                position: absolute; border-radius: 999px; transform: scale(0);
+                background: rgba(255,255,255,0.45);
+                animation: rippleAnim .6s ease-out;
+                pointer-events: none;
+            }
+            @keyframes rippleAnim { to { transform: scale(3.2); opacity: 0; } }
+        `}</style>
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Page
+   ------------------------------------------------------------------------- */
 
 export default function Welcome() {
     const { auth } = usePage<SharedData>().props;
 
     return (
         <>
-            <Head title="Welcome">
-                <link rel="preconnect" href="https://fonts.bunny.net" />
-                <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
+            <Head title="Real-Time Collaborative Engineering Platform">
+                <meta
+                    name="description"
+                    content="NEXORA is a real-time collaborative engineering platform for communication, video, whiteboarding, code editing, DSA practice and task management."
+                />
+                <link rel="preconnect" href="https://fonts.googleapis.com" />
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+                <link
+                    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+                    rel="stylesheet"
+                />
+                <link
+                    rel="stylesheet"
+                    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+                    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+                    crossOrigin="anonymous"
+                    referrerPolicy="no-referrer"
+                />
             </Head>
-            <div className="flex min-h-screen flex-col items-center bg-[#FDFDFC] p-6 text-[#1b1b18] lg:justify-center lg:p-8 dark:bg-[#0a0a0a]">
-                <header className="mb-6 w-full max-w-[335px] text-sm not-has-[nav]:hidden lg:max-w-4xl">
-                    <nav className="flex items-center justify-end gap-4">
-                        {auth.user ? (
-                            <Link
-                                href={route('dashboard')}
-                                className="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
-                            >
-                                Dashboard
-                            </Link>
-                        ) : (
-                            <>
-                                <Link
-                                    href={route('login')}
-                                    className="inline-block rounded-sm border border-transparent px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#19140035] dark:text-[#EDEDEC] dark:hover:border-[#3E3E3A]"
-                                >
-                                    Log in
-                                </Link>
-                                <Link
-                                    href={route('register')}
-                                    className="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
-                                >
-                                    Register
-                                </Link>
-                            </>
-                        )}
-                    </nav>
-                </header>
-                <div className="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0">
-                    <main className="flex w-full max-w-[335px] flex-col-reverse lg:max-w-4xl lg:flex-row">
-                        <div className="flex-1 rounded-br-lg rounded-bl-lg bg-white p-6 pb-12 text-[13px] leading-[20px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-lg lg:rounded-br-none lg:p-20 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]">
-                            <h1 className="mb-1 font-medium">Let's get started</h1>
-                            <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
-                                Laravel has an incredibly rich ecosystem.
-                                <br />
-                                We suggest you start with the following.
-                            </p>
-                            <ul className="mb-4 flex flex-col lg:mb-6">
-                                <li className="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
-                                    <span className="relative bg-white py-1 dark:bg-[#161615]">
-                                        <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]" />
-                                        </span>
-                                    </span>
-                                    <span>
-                                        Read the
-                                        <a
-                                            href="https://laravel.com/docs"
-                                            target="_blank"
-                                            className="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                                        >
-                                            <span>Documentation</span>
-                                            <svg
-                                                width={10}
-                                                height={11}
-                                                viewBox="0 0 10 11"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                className="h-2.5 w-2.5"
-                                            >
-                                                <path
-                                                    d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                                    stroke="currentColor"
-                                                    strokeLinecap="square"
-                                                />
-                                            </svg>
-                                        </a>
-                                    </span>
-                                </li>
-                                <li className="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
-                                    <span className="relative bg-white py-1 dark:bg-[#161615]">
-                                        <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]" />
-                                        </span>
-                                    </span>
-                                    <span>
-                                        Watch video tutorials at
-                                        <a
-                                            href="https://laracasts.com"
-                                            target="_blank"
-                                            className="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                                        >
-                                            <span>Laracasts</span>
-                                            <svg
-                                                width={10}
-                                                height={11}
-                                                viewBox="0 0 10 11"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                className="h-2.5 w-2.5"
-                                            >
-                                                <path
-                                                    d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                                    stroke="currentColor"
-                                                    strokeLinecap="square"
-                                                />
-                                            </svg>
-                                        </a>
-                                    </span>
-                                </li>
-                            </ul>
-                            <ul className="flex gap-3 text-sm leading-normal">
-                                <li>
-                                    <a
-                                        href="https://cloud.laravel.com"
-                                        target="_blank"
-                                        className="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
-                                    >
-                                        Deploy now
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                        <div className="relative -mb-px aspect-[335/376] w-full shrink-0 overflow-hidden rounded-t-lg bg-[#fff2f2] lg:mb-0 lg:-ml-px lg:aspect-auto lg:w-[438px] lg:rounded-t-none lg:rounded-r-lg dark:bg-[#1D0002]">
-                            <svg
-                                className="w-full max-w-none translate-y-0 text-[#F53003] opacity-100 transition-all duration-750 dark:text-[#F61500] starting:translate-y-6 starting:opacity-0"
-                                viewBox="0 0 438 104"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <path d="M17.2036 -3H0V102.197H49.5189V86.7187H17.2036V-3Z" fill="currentColor" />
-                                <path
-                                    d="M110.256 41.6337C108.061 38.1275 104.945 35.3731 100.905 33.3681C96.8667 31.3647 92.8016 30.3618 88.7131 30.3618C83.4247 30.3618 78.5885 31.3389 74.201 33.2923C69.8111 35.2456 66.0474 37.928 62.9059 41.3333C59.7643 44.7401 57.3198 48.6726 55.5754 53.1293C53.8287 57.589 52.9572 62.274 52.9572 67.1813C52.9572 72.1925 53.8287 76.8995 55.5754 81.3069C57.3191 85.7173 59.7636 89.6241 62.9059 93.0293C66.0474 96.4361 69.8119 99.1155 74.201 101.069C78.5885 103.022 83.4247 103.999 88.7131 103.999C92.8016 103.999 96.8667 102.997 100.905 100.994C104.945 98.9911 108.061 96.2359 110.256 92.7282V102.195H126.563V32.1642H110.256V41.6337ZM108.76 75.7472C107.762 78.4531 106.366 80.8078 104.572 82.8112C102.776 84.8161 100.606 86.4183 98.0637 87.6206C95.5202 88.823 92.7004 89.4238 89.6103 89.4238C86.5178 89.4238 83.7252 88.823 81.2324 87.6206C78.7388 86.4183 76.5949 84.8161 74.7998 82.8112C73.004 80.8078 71.6319 78.4531 70.6856 75.7472C69.7356 73.0421 69.2644 70.1868 69.2644 67.1821C69.2644 64.1758 69.7356 61.3205 70.6856 58.6154C71.6319 55.9102 73.004 53.5571 74.7998 51.5522C76.5949 49.5495 78.738 47.9451 81.2324 46.7427C83.7252 45.5404 86.5178 44.9396 89.6103 44.9396C92.7012 44.9396 95.5202 45.5404 98.0637 46.7427C100.606 47.9451 102.776 49.5487 104.572 51.5522C106.367 53.5571 107.762 55.9102 108.76 58.6154C109.756 61.3205 110.256 64.1758 110.256 67.1821C110.256 70.1868 109.756 73.0421 108.76 75.7472Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M242.805 41.6337C240.611 38.1275 237.494 35.3731 233.455 33.3681C229.416 31.3647 225.351 30.3618 221.262 30.3618C215.974 30.3618 211.138 31.3389 206.75 33.2923C202.36 35.2456 198.597 37.928 195.455 41.3333C192.314 44.7401 189.869 48.6726 188.125 53.1293C186.378 57.589 185.507 62.274 185.507 67.1813C185.507 72.1925 186.378 76.8995 188.125 81.3069C189.868 85.7173 192.313 89.6241 195.455 93.0293C198.597 96.4361 202.361 99.1155 206.75 101.069C211.138 103.022 215.974 103.999 221.262 103.999C225.351 103.999 229.416 102.997 233.455 100.994C237.494 98.9911 240.611 96.2359 242.805 92.7282V102.195H259.112V32.1642H242.805V41.6337ZM241.31 75.7472C240.312 78.4531 238.916 80.8078 237.122 82.8112C235.326 84.8161 233.156 86.4183 230.614 87.6206C228.07 88.823 225.251 89.4238 222.16 89.4238C219.068 89.4238 216.275 88.823 213.782 87.6206C211.289 86.4183 209.145 84.8161 207.35 82.8112C205.554 80.8078 204.182 78.4531 203.236 75.7472C202.286 73.0421 201.814 70.1868 201.814 67.1821C201.814 64.1758 202.286 61.3205 203.236 58.6154C204.182 55.9102 205.554 53.5571 207.35 51.5522C209.145 49.5495 211.288 47.9451 213.782 46.7427C216.275 45.5404 219.068 44.9396 222.16 44.9396C225.251 44.9396 228.07 45.5404 230.614 46.7427C233.156 47.9451 235.326 49.5487 237.122 51.5522C238.917 53.5571 240.312 55.9102 241.31 58.6154C242.306 61.3205 242.806 64.1758 242.806 67.1821C242.805 70.1868 242.305 73.0421 241.31 75.7472Z"
-                                    fill="currentColor"
-                                />
-                                <path d="M438 -3H421.694V102.197H438V-3Z" fill="currentColor" />
-                                <path d="M139.43 102.197H155.735V48.2834H183.712V32.1665H139.43V102.197Z" fill="currentColor" />
-                                <path
-                                    d="M324.49 32.1665L303.995 85.794L283.498 32.1665H266.983L293.748 102.197H314.242L341.006 32.1665H324.49Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M376.571 30.3656C356.603 30.3656 340.797 46.8497 340.797 67.1828C340.797 89.6597 356.094 104 378.661 104C391.29 104 399.354 99.1488 409.206 88.5848L398.189 80.0226C398.183 80.031 389.874 90.9895 377.468 90.9895C363.048 90.9895 356.977 79.3111 356.977 73.269H411.075C413.917 50.1328 398.775 30.3656 376.571 30.3656ZM357.02 61.0967C357.145 59.7487 359.023 43.3761 376.442 43.3761C393.861 43.3761 395.978 59.7464 396.099 61.0967H357.02Z"
-                                    fill="currentColor"
-                                />
-                            </svg>
-                            <svg
-                                className="relative -mt-[4.9rem] -ml-8 w-[448px] max-w-none lg:-mt-[6.6rem] lg:ml-0 dark:hidden"
-                                viewBox="0 0 440 376"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <g className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0">
-                                    <path
-                                        d="M188.263 355.73L188.595 355.73C195.441 348.845 205.766 339.761 219.569 328.477C232.93 317.193 242.978 308.205 249.714 301.511C256.34 294.626 260.867 287.358 263.296 279.708C265.725 272.058 264.565 264.121 259.816 255.896C254.516 246.716 247.062 239.352 237.454 233.805C227.957 228.067 217.908 225.198 207.307 225.198C196.927 225.197 190.136 227.97 186.934 233.516C183.621 238.872 184.726 246.331 190.247 255.894L125.647 255.891C116.371 239.825 112.395 225.481 113.72 212.858C115.265 200.235 121.559 190.481 132.602 183.596C143.754 176.52 158.607 172.982 177.159 172.983C196.594 172.984 215.863 176.523 234.968 183.6C253.961 190.486 271.299 200.241 286.98 212.864C302.661 225.488 315.14 239.833 324.416 255.899C333.03 270.817 336.841 283.918 335.847 295.203C335.075 306.487 331.376 316.336 324.75 324.751C318.346 333.167 308.408 343.494 294.936 355.734L377.094 355.737L405.917 405.656L217.087 405.649L188.263 355.73Z"
-                                        fill="black"
-                                    />
-                                    <path
-                                        d="M9.11884 226.339L-13.7396 226.338L-42.7286 176.132L43.0733 176.135L175.595 405.649L112.651 405.647L9.11884 226.339Z"
-                                        fill="black"
-                                    />
-                                    <path
-                                        d="M188.263 355.73L188.595 355.73C195.441 348.845 205.766 339.761 219.569 328.477C232.93 317.193 242.978 308.205 249.714 301.511C256.34 294.626 260.867 287.358 263.296 279.708C265.725 272.058 264.565 264.121 259.816 255.896C254.516 246.716 247.062 239.352 237.454 233.805C227.957 228.067 217.908 225.198 207.307 225.198C196.927 225.197 190.136 227.97 186.934 233.516C183.621 238.872 184.726 246.331 190.247 255.894L125.647 255.891C116.371 239.825 112.395 225.481 113.72 212.858C115.265 200.235 121.559 190.481 132.602 183.596C143.754 176.52 158.607 172.982 177.159 172.983C196.594 172.984 215.863 176.523 234.968 183.6C253.961 190.486 271.299 200.241 286.98 212.864C302.661 225.488 315.14 239.833 324.416 255.899C333.03 270.817 336.841 283.918 335.847 295.203C335.075 306.487 331.376 316.336 324.75 324.751C318.346 333.167 308.408 343.494 294.936 355.734L377.094 355.737L405.917 405.656L217.087 405.649L188.263 355.73Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M9.11884 226.339L-13.7396 226.338L-42.7286 176.132L43.0733 176.135L175.595 405.649L112.651 405.647L9.11884 226.339Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M204.592 327.449L204.923 327.449C211.769 320.564 222.094 311.479 235.897 300.196C249.258 288.912 259.306 279.923 266.042 273.23C272.668 266.345 277.195 259.077 279.624 251.427C282.053 243.777 280.893 235.839 276.145 227.615C270.844 218.435 263.39 211.071 253.782 205.524C244.285 199.786 234.236 196.917 223.635 196.916C213.255 196.916 206.464 199.689 203.262 205.235C199.949 210.59 201.054 218.049 206.575 227.612L141.975 227.61C132.699 211.544 128.723 197.2 130.048 184.577C131.593 171.954 137.887 162.2 148.93 155.315C160.083 148.239 174.935 144.701 193.487 144.702C212.922 144.703 232.192 148.242 251.296 155.319C270.289 162.205 287.627 171.96 303.308 184.583C318.989 197.207 331.468 211.552 340.745 227.618C349.358 242.536 353.169 255.637 352.175 266.921C351.403 278.205 347.704 288.055 341.078 296.47C334.674 304.885 324.736 315.213 311.264 327.453L393.422 327.456L422.246 377.375L233.415 377.368L204.592 327.449Z"
-                                        fill="#F8B803"
-                                    />
-                                    <path
-                                        d="M25.447 198.058L2.58852 198.057L-26.4005 147.851L59.4015 147.854L191.923 377.368L128.979 377.365L25.447 198.058Z"
-                                        fill="#F8B803"
-                                    />
-                                    <path
-                                        d="M204.592 327.449L204.923 327.449C211.769 320.564 222.094 311.479 235.897 300.196C249.258 288.912 259.306 279.923 266.042 273.23C272.668 266.345 277.195 259.077 279.624 251.427C282.053 243.777 280.893 235.839 276.145 227.615C270.844 218.435 263.39 211.071 253.782 205.524C244.285 199.786 234.236 196.917 223.635 196.916C213.255 196.916 206.464 199.689 203.262 205.235C199.949 210.59 201.054 218.049 206.575 227.612L141.975 227.61C132.699 211.544 128.723 197.2 130.048 184.577C131.593 171.954 137.887 162.2 148.93 155.315C160.083 148.239 174.935 144.701 193.487 144.702C212.922 144.703 232.192 148.242 251.296 155.319C270.289 162.205 287.627 171.96 303.308 184.583C318.989 197.207 331.468 211.552 340.745 227.618C349.358 242.536 353.169 255.637 352.175 266.921C351.403 278.205 347.704 288.055 341.078 296.47C334.674 304.885 324.736 315.213 311.264 327.453L393.422 327.456L422.246 377.375L233.415 377.368L204.592 327.449Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M25.447 198.058L2.58852 198.057L-26.4005 147.851L59.4015 147.854L191.923 377.368L128.979 377.365L25.447 198.058Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                                <g
-                                    style={{ mixBlendMode: 'hard-light' }}
-                                    className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0"
-                                >
-                                    <path
-                                        d="M217.342 305.363L217.673 305.363C224.519 298.478 234.844 289.393 248.647 278.11C262.008 266.826 272.056 257.837 278.792 251.144C285.418 244.259 289.945 236.991 292.374 229.341C294.803 221.691 293.643 213.753 288.895 205.529C283.594 196.349 276.14 188.985 266.532 183.438C257.035 177.7 246.986 174.831 236.385 174.83C226.005 174.83 219.214 177.603 216.012 183.149C212.699 188.504 213.804 195.963 219.325 205.527L154.725 205.524C145.449 189.458 141.473 175.114 142.798 162.491C144.343 149.868 150.637 140.114 161.68 133.229C172.833 126.153 187.685 122.615 206.237 122.616C225.672 122.617 244.942 126.156 264.046 133.233C283.039 140.119 300.377 149.874 316.058 162.497C331.739 175.121 344.218 189.466 353.495 205.532C362.108 220.45 365.919 233.551 364.925 244.835C364.153 256.12 360.454 265.969 353.828 274.384C347.424 282.799 337.486 293.127 324.014 305.367L406.172 305.37L434.996 355.289L246.165 355.282L217.342 305.363Z"
-                                        fill="#F0ACB8"
-                                    />
-                                    <path
-                                        d="M38.197 175.972L15.3385 175.971L-13.6505 125.765L72.1515 125.768L204.673 355.282L141.729 355.279L38.197 175.972Z"
-                                        fill="#F0ACB8"
-                                    />
-                                    <path
-                                        d="M217.342 305.363L217.673 305.363C224.519 298.478 234.844 289.393 248.647 278.11C262.008 266.826 272.056 257.837 278.792 251.144C285.418 244.259 289.945 236.991 292.374 229.341C294.803 221.691 293.643 213.753 288.895 205.529C283.594 196.349 276.14 188.985 266.532 183.438C257.035 177.7 246.986 174.831 236.385 174.83C226.005 174.83 219.214 177.603 216.012 183.149C212.699 188.504 213.804 195.963 219.325 205.527L154.725 205.524C145.449 189.458 141.473 175.114 142.798 162.491C144.343 149.868 150.637 140.114 161.68 133.229C172.833 126.153 187.685 122.615 206.237 122.616C225.672 122.617 244.942 126.156 264.046 133.233C283.039 140.119 300.377 149.874 316.058 162.497C331.739 175.121 344.218 189.466 353.495 205.532C362.108 220.45 365.919 233.551 364.925 244.835C364.153 256.12 360.454 265.969 353.828 274.384C347.424 282.799 337.486 293.127 324.014 305.367L406.172 305.37L434.996 355.289L246.165 355.282L217.342 305.363Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M38.197 175.972L15.3385 175.971L-13.6505 125.765L72.1515 125.768L204.673 355.282L141.729 355.279L38.197 175.972Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                                <g
-                                    style={{ mixBlendMode: 'plus-darker' }}
-                                    className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0"
-                                >
-                                    <path
-                                        d="M230.951 281.792L231.282 281.793C238.128 274.907 248.453 265.823 262.256 254.539C275.617 243.256 285.666 234.267 292.402 227.573C299.027 220.688 303.554 213.421 305.983 205.771C308.412 198.12 307.253 190.183 302.504 181.959C297.203 172.778 289.749 165.415 280.142 159.868C270.645 154.13 260.596 151.26 249.995 151.26C239.615 151.26 232.823 154.033 229.621 159.579C226.309 164.934 227.413 172.393 232.935 181.956L168.335 181.954C159.058 165.888 155.082 151.543 156.407 138.92C157.953 126.298 164.247 116.544 175.289 109.659C186.442 102.583 201.294 99.045 219.846 99.0457C239.281 99.0464 258.551 102.585 277.655 109.663C296.649 116.549 313.986 126.303 329.667 138.927C345.349 151.551 357.827 165.895 367.104 181.961C375.718 196.88 379.528 209.981 378.535 221.265C377.762 232.549 374.063 242.399 367.438 250.814C361.033 259.229 351.095 269.557 337.624 281.796L419.782 281.8L448.605 331.719L259.774 331.712L230.951 281.792Z"
-                                        fill="#F3BEC7"
-                                    />
-                                    <path
-                                        d="M51.8063 152.402L28.9479 152.401L-0.0411453 102.195L85.7608 102.198L218.282 331.711L155.339 331.709L51.8063 152.402Z"
-                                        fill="#F3BEC7"
-                                    />
-                                    <path
-                                        d="M230.951 281.792L231.282 281.793C238.128 274.907 248.453 265.823 262.256 254.539C275.617 243.256 285.666 234.267 292.402 227.573C299.027 220.688 303.554 213.421 305.983 205.771C308.412 198.12 307.253 190.183 302.504 181.959C297.203 172.778 289.749 165.415 280.142 159.868C270.645 154.13 260.596 151.26 249.995 151.26C239.615 151.26 232.823 154.033 229.621 159.579C226.309 164.934 227.413 172.393 232.935 181.956L168.335 181.954C159.058 165.888 155.082 151.543 156.407 138.92C157.953 126.298 164.247 116.544 175.289 109.659C186.442 102.583 201.294 99.045 219.846 99.0457C239.281 99.0464 258.551 102.585 277.655 109.663C296.649 116.549 313.986 126.303 329.667 138.927C345.349 151.551 357.827 165.895 367.104 181.961C375.718 196.88 379.528 209.981 378.535 221.265C377.762 232.549 374.063 242.399 367.438 250.814C361.033 259.229 351.095 269.557 337.624 281.796L419.782 281.8L448.605 331.719L259.774 331.712L230.951 281.792Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M51.8063 152.402L28.9479 152.401L-0.0411453 102.195L85.7608 102.198L218.282 331.711L155.339 331.709L51.8063 152.402Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                                <g className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0">
-                                    <path
-                                        d="M188.467 355.363L188.798 355.363C195.644 348.478 205.969 339.393 219.772 328.11C233.133 316.826 243.181 307.837 249.917 301.144C253.696 297.217 256.792 293.166 259.205 288.991C261.024 285.845 262.455 282.628 263.499 279.341C265.928 271.691 264.768 263.753 260.02 255.529C254.719 246.349 247.265 238.985 237.657 233.438C228.16 227.7 218.111 224.831 207.51 224.83C197.13 224.83 190.339 227.603 187.137 233.149C183.824 238.504 184.929 245.963 190.45 255.527L125.851 255.524C116.574 239.458 112.598 225.114 113.923 212.491C114.615 206.836 116.261 201.756 118.859 197.253C122.061 191.704 126.709 187.03 132.805 183.229C143.958 176.153 158.81 172.615 177.362 172.616C196.797 172.617 216.067 176.156 235.171 183.233C254.164 190.119 271.502 199.874 287.183 212.497C302.864 225.121 315.343 239.466 324.62 255.532C333.233 270.45 337.044 283.551 336.05 294.835C335.46 303.459 333.16 311.245 329.151 318.194C327.915 320.337 326.515 322.4 324.953 324.384C318.549 332.799 308.611 343.127 295.139 355.367L377.297 355.37L406.121 405.289L217.29 405.282L188.467 355.363Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M9.32197 225.972L-13.5365 225.971L-42.5255 175.765L43.2765 175.768L175.798 405.282L112.854 405.279L9.32197 225.972Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M345.247 111.915C329.566 99.2919 312.229 89.5371 293.235 82.6512L235.167 183.228C254.161 190.114 271.498 199.869 287.179 212.492L345.247 111.915Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M382.686 154.964C373.41 138.898 360.931 124.553 345.25 111.93L287.182 212.506C302.863 225.13 315.342 239.475 324.618 255.541L382.686 154.964Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M293.243 82.6472C274.139 75.57 254.869 72.031 235.434 72.0303L177.366 172.607C196.801 172.608 216.071 176.147 235.175 183.224L293.243 82.6472Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M394.118 194.257C395.112 182.973 391.301 169.872 382.688 154.953L324.619 255.53C333.233 270.448 337.044 283.55 336.05 294.834L394.118 194.257Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M235.432 72.0311C216.88 72.0304 202.027 75.5681 190.875 82.6442L132.806 183.221C143.959 176.145 158.812 172.607 177.363 172.608L235.432 72.0311Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M265.59 124.25C276.191 124.251 286.24 127.12 295.737 132.858L237.669 233.435C228.172 227.697 218.123 224.828 207.522 224.827L265.59 124.25Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M295.719 132.859C305.326 138.406 312.78 145.77 318.081 154.95L260.013 255.527C254.712 246.347 247.258 238.983 237.651 233.436L295.719 132.859Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M387.218 217.608C391.227 210.66 393.527 202.874 394.117 194.25L336.049 294.827C335.459 303.451 333.159 311.237 329.15 318.185L387.218 217.608Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M245.211 132.577C248.413 127.03 255.204 124.257 265.584 124.258L207.516 224.835C197.136 224.834 190.345 227.607 187.143 233.154L245.211 132.577Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M318.094 154.945C322.842 163.17 324.002 171.107 321.573 178.757L263.505 279.334C265.934 271.684 264.774 263.746 260.026 255.522L318.094 154.945Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M176.925 96.6737C180.127 91.1249 184.776 86.4503 190.871 82.6499L132.803 183.227C126.708 187.027 122.059 191.702 118.857 197.25L176.925 96.6737Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M387.226 217.606C385.989 219.749 384.59 221.813 383.028 223.797L324.96 324.373C326.522 322.39 327.921 320.326 329.157 318.183L387.226 217.606Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M317.269 188.408C319.087 185.262 320.519 182.045 321.562 178.758L263.494 279.335C262.451 282.622 261.019 285.839 259.201 288.985L317.269 188.408Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M245.208 132.573C241.895 137.928 243 145.387 248.522 154.95L190.454 255.527C184.932 245.964 183.827 238.505 187.14 233.15L245.208 132.573Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M176.93 96.6719C174.331 101.175 172.686 106.255 171.993 111.91L113.925 212.487C114.618 206.831 116.263 201.752 118.862 197.249L176.93 96.6719Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M317.266 188.413C314.853 192.589 311.757 196.64 307.978 200.566L249.91 301.143C253.689 297.216 256.785 293.166 259.198 288.99L317.266 188.413Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M464.198 304.708L435.375 254.789L377.307 355.366L406.13 405.285L464.198 304.708Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M353.209 254.787C366.68 242.548 376.618 232.22 383.023 223.805L324.955 324.382C318.55 332.797 308.612 343.124 295.141 355.364L353.209 254.787Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M435.37 254.787L353.212 254.784L295.144 355.361L377.302 355.364L435.37 254.787Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M183.921 154.947L248.521 154.95L190.453 255.527L125.853 255.524L183.921 154.947Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M171.992 111.914C170.668 124.537 174.643 138.881 183.92 154.947L125.852 255.524C116.575 239.458 112.599 225.114 113.924 212.491L171.992 111.914Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M307.987 200.562C301.251 207.256 291.203 216.244 277.842 227.528L219.774 328.105C233.135 316.821 243.183 307.832 249.919 301.139L307.987 200.562Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M15.5469 75.1797L44.5359 125.386L-13.5321 225.963L-42.5212 175.756L15.5469 75.1797Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M277.836 227.536C264.033 238.82 253.708 247.904 246.862 254.789L188.794 355.366C195.64 348.481 205.965 339.397 219.768 328.113L277.836 227.536Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M275.358 304.706L464.189 304.713L406.12 405.29L217.29 405.283L275.358 304.706Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M44.5279 125.39L67.3864 125.39L9.31834 225.967L-13.5401 225.966L44.5279 125.39Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M101.341 75.1911L233.863 304.705L175.795 405.282L43.2733 175.768L101.341 75.1911ZM15.5431 75.19L-42.525 175.767L43.277 175.77L101.345 75.1932L15.5431 75.19Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M246.866 254.784L246.534 254.784L188.466 355.361L188.798 355.361L246.866 254.784Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M246.539 254.781L275.362 304.701L217.294 405.277L188.471 355.358L246.539 254.781Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M67.3906 125.391L170.923 304.698L112.855 405.275L9.32257 225.967L67.3906 125.391Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M170.921 304.699L233.865 304.701L175.797 405.278L112.853 405.276L170.921 304.699Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                </g>
-                                <g
-                                    style={{ mixBlendMode: 'hard-light' }}
-                                    className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0"
-                                >
-                                    <path
-                                        d="M246.544 254.79L246.875 254.79C253.722 247.905 264.046 238.82 277.849 227.537C291.21 216.253 301.259 207.264 307.995 200.57C314.62 193.685 319.147 186.418 321.577 178.768C324.006 171.117 322.846 163.18 318.097 154.956C312.796 145.775 305.342 138.412 295.735 132.865C286.238 127.127 276.189 124.258 265.588 124.257C255.208 124.257 248.416 127.03 245.214 132.576C241.902 137.931 243.006 145.39 248.528 154.953L183.928 154.951C174.652 138.885 170.676 124.541 172 111.918C173.546 99.2946 179.84 89.5408 190.882 82.6559C202.035 75.5798 216.887 72.0421 235.439 72.0428C254.874 72.0435 274.144 75.5825 293.248 82.6598C312.242 89.5457 329.579 99.3005 345.261 111.924C360.942 124.548 373.421 138.892 382.697 154.958C391.311 169.877 395.121 182.978 394.128 194.262C393.355 205.546 389.656 215.396 383.031 223.811C376.627 232.226 366.688 242.554 353.217 254.794L435.375 254.797L464.198 304.716L275.367 304.709L246.544 254.79Z"
-                                        fill="#F0ACB8"
-                                    />
-                                    <path
-                                        d="M246.544 254.79L246.875 254.79C253.722 247.905 264.046 238.82 277.849 227.537C291.21 216.253 301.259 207.264 307.995 200.57C314.62 193.685 319.147 186.418 321.577 178.768C324.006 171.117 322.846 163.18 318.097 154.956C312.796 145.775 305.342 138.412 295.735 132.865C286.238 127.127 276.189 124.258 265.588 124.257C255.208 124.257 248.416 127.03 245.214 132.576C241.902 137.931 243.006 145.39 248.528 154.953L183.928 154.951C174.652 138.885 170.676 124.541 172 111.918C173.546 99.2946 179.84 89.5408 190.882 82.6559C202.035 75.5798 216.887 72.0421 235.439 72.0428C254.874 72.0435 274.144 75.5825 293.248 82.6598C312.242 89.5457 329.579 99.3005 345.261 111.924C360.942 124.548 373.421 138.892 382.697 154.958C391.311 169.877 395.121 182.978 394.128 194.262C393.355 205.546 389.656 215.396 383.031 223.811C376.627 232.226 366.688 242.554 353.217 254.794L435.375 254.797L464.198 304.716L275.367 304.709L246.544 254.79Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                        strokeLinejoin="round"
-                                    />
-                                </g>
-                                <g
-                                    style={{ mixBlendMode: 'hard-light' }}
-                                    className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0"
-                                >
-                                    <path
-                                        d="M67.41 125.402L44.5515 125.401L15.5625 75.1953L101.364 75.1985L233.886 304.712L170.942 304.71L67.41 125.402Z"
-                                        fill="#F0ACB8"
-                                    />
-                                    <path
-                                        d="M67.41 125.402L44.5515 125.401L15.5625 75.1953L101.364 75.1985L233.886 304.712L170.942 304.71L67.41 125.402Z"
-                                        stroke="#1B1B18"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                            </svg>
-                            <svg
-                                className="relative -mt-[4.9rem] -ml-8 hidden w-[448px] max-w-none lg:-mt-[6.6rem] lg:ml-0 dark:block"
-                                viewBox="0 0 440 376"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <g className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0">
-                                    <path
-                                        d="M188.263 355.73L188.595 355.73C195.441 348.845 205.766 339.761 219.569 328.477C232.93 317.193 242.978 308.205 249.714 301.511C256.34 294.626 260.867 287.358 263.296 279.708C265.725 272.058 264.565 264.121 259.816 255.896C254.516 246.716 247.062 239.352 237.454 233.805C227.957 228.067 217.908 225.198 207.307 225.198C196.927 225.197 190.136 227.97 186.934 233.516C183.621 238.872 184.726 246.331 190.247 255.894L125.647 255.891C116.371 239.825 112.395 225.481 113.72 212.858C115.265 200.235 121.559 190.481 132.602 183.596C143.754 176.52 158.607 172.982 177.159 172.983C196.594 172.984 215.863 176.523 234.968 183.6C253.961 190.486 271.299 200.241 286.98 212.864C302.661 225.488 315.14 239.833 324.416 255.899C333.03 270.817 336.841 283.918 335.847 295.203C335.075 306.487 331.376 316.336 324.75 324.751C318.346 333.167 308.408 343.494 294.936 355.734L377.094 355.737L405.917 405.656L217.087 405.649L188.263 355.73Z"
-                                        fill="black"
-                                    />
-                                    <path
-                                        d="M9.11884 226.339L-13.7396 226.338L-42.7286 176.132L43.0733 176.135L175.595 405.649L112.651 405.647L9.11884 226.339Z"
-                                        fill="black"
-                                    />
-                                    <path
-                                        d="M188.263 355.73L188.595 355.73C195.441 348.845 205.766 339.761 219.569 328.477C232.93 317.193 242.978 308.205 249.714 301.511C256.34 294.626 260.867 287.358 263.296 279.708C265.725 272.058 264.565 264.121 259.816 255.896C254.516 246.716 247.062 239.352 237.454 233.805C227.957 228.067 217.908 225.198 207.307 225.198C196.927 225.197 190.136 227.97 186.934 233.516C183.621 238.872 184.726 246.331 190.247 255.894L125.647 255.891C116.371 239.825 112.395 225.481 113.72 212.858C115.265 200.235 121.559 190.481 132.602 183.596C143.754 176.52 158.607 172.982 177.159 172.983C196.594 172.984 215.863 176.523 234.968 183.6C253.961 190.486 271.299 200.241 286.98 212.864C302.661 225.488 315.14 239.833 324.416 255.899C333.03 270.817 336.841 283.918 335.847 295.203C335.075 306.487 331.376 316.336 324.75 324.751C318.346 333.167 308.408 343.494 294.936 355.734L377.094 355.737L405.917 405.656L217.087 405.649L188.263 355.73Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M9.11884 226.339L-13.7396 226.338L-42.7286 176.132L43.0733 176.135L175.595 405.649L112.651 405.647L9.11884 226.339Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M204.592 327.449L204.923 327.449C211.769 320.564 222.094 311.479 235.897 300.196C249.258 288.912 259.306 279.923 266.042 273.23C272.668 266.345 277.195 259.077 279.624 251.427C282.053 243.777 280.893 235.839 276.145 227.615C270.844 218.435 263.39 211.071 253.782 205.524C244.285 199.786 234.236 196.917 223.635 196.916C213.255 196.916 206.464 199.689 203.262 205.235C199.949 210.59 201.054 218.049 206.575 227.612L141.975 227.61C132.699 211.544 128.723 197.2 130.048 184.577C131.593 171.954 137.887 162.2 148.93 155.315C160.083 148.239 174.935 144.701 193.487 144.702C212.922 144.703 232.192 148.242 251.296 155.319C270.289 162.205 287.627 171.96 303.308 184.583C318.989 197.207 331.468 211.552 340.745 227.618C349.358 242.536 353.169 255.637 352.175 266.921C351.403 278.205 347.704 288.055 341.078 296.47C334.674 304.885 324.736 315.213 311.264 327.453L393.422 327.456L422.246 377.375L233.415 377.368L204.592 327.449Z"
-                                        fill="#391800"
-                                    />
-                                    <path
-                                        d="M25.447 198.058L2.58852 198.057L-26.4005 147.851L59.4015 147.854L191.923 377.368L128.979 377.365L25.447 198.058Z"
-                                        fill="#391800"
-                                    />
-                                    <path
-                                        d="M204.592 327.449L204.923 327.449C211.769 320.564 222.094 311.479 235.897 300.196C249.258 288.912 259.306 279.923 266.042 273.23C272.668 266.345 277.195 259.077 279.624 251.427C282.053 243.777 280.893 235.839 276.145 227.615C270.844 218.435 263.39 211.071 253.782 205.524C244.285 199.786 234.236 196.917 223.635 196.916C213.255 196.916 206.464 199.689 203.262 205.235C199.949 210.59 201.054 218.049 206.575 227.612L141.975 227.61C132.699 211.544 128.723 197.2 130.048 184.577C131.593 171.954 137.887 162.2 148.93 155.315C160.083 148.239 174.935 144.701 193.487 144.702C212.922 144.703 232.192 148.242 251.296 155.319C270.289 162.205 287.627 171.96 303.308 184.583C318.989 197.207 331.468 211.552 340.745 227.618C349.358 242.536 353.169 255.637 352.175 266.921C351.403 278.205 347.704 288.055 341.078 296.47C334.674 304.885 324.736 315.213 311.264 327.453L393.422 327.456L422.246 377.375L233.415 377.368L204.592 327.449Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M25.447 198.058L2.58852 198.057L-26.4005 147.851L59.4015 147.854L191.923 377.368L128.979 377.365L25.447 198.058Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                                <g
-                                    className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0"
-                                    style={{ mixBlendMode: 'hard-light' }}
-                                >
-                                    <path
-                                        d="M217.342 305.363L217.673 305.363C224.519 298.478 234.844 289.393 248.647 278.11C262.008 266.826 272.056 257.837 278.792 251.144C285.418 244.259 289.945 236.991 292.374 229.341C294.803 221.691 293.643 213.753 288.895 205.529C283.594 196.349 276.14 188.985 266.532 183.438C257.035 177.7 246.986 174.831 236.385 174.83C226.005 174.83 219.214 177.603 216.012 183.149C212.699 188.504 213.804 195.963 219.325 205.527L154.725 205.524C145.449 189.458 141.473 175.114 142.798 162.491C144.343 149.868 150.637 140.114 161.68 133.229C172.833 126.153 187.685 122.615 206.237 122.616C225.672 122.617 244.942 126.156 264.046 133.233C283.039 140.119 300.377 149.874 316.058 162.497C331.739 175.121 344.218 189.466 353.495 205.532C362.108 220.45 365.919 233.551 364.925 244.835C364.153 256.12 360.454 265.969 353.828 274.384C347.424 282.799 337.486 293.127 324.014 305.367L406.172 305.37L434.996 355.289L246.165 355.282L217.342 305.363Z"
-                                        fill="#733000"
-                                    />
-                                    <path
-                                        d="M38.197 175.972L15.3385 175.971L-13.6505 125.765L72.1515 125.768L204.673 355.282L141.729 355.279L38.197 175.972Z"
-                                        fill="#733000"
-                                    />
-                                    <path
-                                        d="M217.342 305.363L217.673 305.363C224.519 298.478 234.844 289.393 248.647 278.11C262.008 266.826 272.056 257.837 278.792 251.144C285.418 244.259 289.945 236.991 292.374 229.341C294.803 221.691 293.643 213.753 288.895 205.529C283.594 196.349 276.14 188.985 266.532 183.438C257.035 177.7 246.986 174.831 236.385 174.83C226.005 174.83 219.214 177.603 216.012 183.149C212.699 188.504 213.804 195.963 219.325 205.527L154.725 205.524C145.449 189.458 141.473 175.114 142.798 162.491C144.343 149.868 150.637 140.114 161.68 133.229C172.833 126.153 187.685 122.615 206.237 122.616C225.672 122.617 244.942 126.156 264.046 133.233C283.039 140.119 300.377 149.874 316.058 162.497C331.739 175.121 344.218 189.466 353.495 205.532C362.108 220.45 365.919 233.551 364.925 244.835C364.153 256.12 360.454 265.969 353.828 274.384C347.424 282.799 337.486 293.127 324.014 305.367L406.172 305.37L434.996 355.289L246.165 355.282L217.342 305.363Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M38.197 175.972L15.3385 175.971L-13.6505 125.765L72.1515 125.768L204.673 355.282L141.729 355.279L38.197 175.972Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                                <g className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0">
-                                    <path
-                                        d="M217.342 305.363L217.673 305.363C224.519 298.478 234.844 289.393 248.647 278.11C262.008 266.826 272.056 257.837 278.792 251.144C285.418 244.259 289.945 236.991 292.374 229.341C294.803 221.691 293.643 213.753 288.895 205.529C283.594 196.349 276.14 188.985 266.532 183.438C257.035 177.7 246.986 174.831 236.385 174.83C226.005 174.83 219.214 177.603 216.012 183.149C212.699 188.504 213.804 195.963 219.325 205.527L154.726 205.524C145.449 189.458 141.473 175.114 142.798 162.491C144.343 149.868 150.637 140.114 161.68 133.229C172.833 126.153 187.685 122.615 206.237 122.616C225.672 122.617 244.942 126.156 264.046 133.233C283.039 140.119 300.377 149.874 316.058 162.497C331.739 175.121 344.218 189.466 353.495 205.532C362.108 220.45 365.919 233.551 364.925 244.835C364.153 256.12 360.454 265.969 353.828 274.384C347.424 282.799 337.486 293.127 324.014 305.367L406.172 305.37L434.996 355.289L246.165 355.282L217.342 305.363Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                    <path
-                                        d="M38.197 175.972L15.3385 175.971L-13.6505 125.765L72.1515 125.768L204.673 355.282L141.729 355.279L38.197 175.972Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                                <g className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0">
-                                    <path
-                                        d="M188.467 355.363L188.798 355.363C195.644 348.478 205.969 339.393 219.772 328.11C233.133 316.826 243.181 307.837 249.917 301.144C253.696 297.217 256.792 293.166 259.205 288.991C261.024 285.845 262.455 282.628 263.499 279.341C265.928 271.691 264.768 263.753 260.02 255.529C254.719 246.349 247.265 238.985 237.657 233.438C228.16 227.7 218.111 224.831 207.51 224.83C197.13 224.83 190.339 227.603 187.137 233.149C183.824 238.504 184.929 245.963 190.45 255.527L125.851 255.524C116.574 239.458 112.598 225.114 113.923 212.491C114.615 206.836 116.261 201.756 118.859 197.253C122.061 191.704 126.709 187.03 132.805 183.229C143.958 176.153 158.81 172.615 177.362 172.616C196.797 172.617 216.067 176.156 235.171 183.233C254.164 190.119 271.502 199.874 287.183 212.497C302.864 225.121 315.343 239.466 324.62 255.532C333.233 270.45 337.044 283.551 336.05 294.835C335.46 303.459 333.16 311.245 329.151 318.194C327.915 320.337 326.515 322.4 324.953 324.384C318.549 332.799 308.611 343.127 295.139 355.367L377.297 355.37L406.121 405.289L217.29 405.282L188.467 355.363Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M9.32197 225.972L-13.5365 225.971L-42.5255 175.765L43.2765 175.768L175.798 405.282L112.854 405.279L9.32197 225.972Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M345.247 111.915C329.566 99.2919 312.229 89.5371 293.235 82.6512L235.167 183.228C254.161 190.114 271.498 199.869 287.179 212.492L345.247 111.915Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M382.686 154.964C373.41 138.898 360.931 124.553 345.25 111.93L287.182 212.506C302.863 225.13 315.342 239.475 324.618 255.541L382.686 154.964Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M293.243 82.6472C274.139 75.57 254.869 72.031 235.434 72.0303L177.366 172.607C196.801 172.608 216.071 176.147 235.175 183.224L293.243 82.6472Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M394.118 194.257C395.112 182.973 391.301 169.872 382.688 154.953L324.619 255.53C333.233 270.448 337.044 283.55 336.05 294.834L394.118 194.257Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M235.432 72.0311C216.88 72.0304 202.027 75.5681 190.875 82.6442L132.806 183.221C143.959 176.145 158.812 172.607 177.363 172.608L235.432 72.0311Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M265.59 124.25C276.191 124.251 286.24 127.12 295.737 132.858L237.669 233.435C228.172 227.697 218.123 224.828 207.522 224.827L265.59 124.25Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M295.719 132.859C305.326 138.406 312.78 145.77 318.081 154.95L260.013 255.527C254.712 246.347 247.258 238.983 237.651 233.436L295.719 132.859Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M387.218 217.608C391.227 210.66 393.527 202.874 394.117 194.25L336.049 294.827C335.459 303.451 333.159 311.237 329.15 318.185L387.218 217.608Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M245.211 132.577C248.413 127.03 255.204 124.257 265.584 124.258L207.516 224.835C197.136 224.834 190.345 227.607 187.143 233.154L245.211 132.577Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M318.094 154.945C322.842 163.17 324.002 171.107 321.573 178.757L263.505 279.334C265.934 271.684 264.774 263.746 260.026 255.522L318.094 154.945Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M176.925 96.6737C180.127 91.1249 184.776 86.4503 190.871 82.6499L132.803 183.227C126.708 187.027 122.059 191.702 118.857 197.25L176.925 96.6737Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M387.226 217.606C385.989 219.749 384.59 221.813 383.028 223.797L324.96 324.373C326.522 322.39 327.921 320.326 329.157 318.183L387.226 217.606Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M317.269 188.408C319.087 185.262 320.519 182.045 321.562 178.758L263.494 279.335C262.451 282.622 261.019 285.839 259.201 288.985L317.269 188.408Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M245.208 132.573C241.895 137.928 243 145.387 248.522 154.95L190.454 255.527C184.932 245.964 183.827 238.505 187.14 233.15L245.208 132.573Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M176.93 96.6719C174.331 101.175 172.686 106.255 171.993 111.91L113.925 212.487C114.618 206.831 116.263 201.752 118.862 197.249L176.93 96.6719Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M317.266 188.413C314.853 192.589 311.757 196.64 307.978 200.566L249.91 301.143C253.689 297.216 256.785 293.166 259.198 288.99L317.266 188.413Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M464.198 304.708L435.375 254.789L377.307 355.366L406.13 405.285L464.198 304.708Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M353.209 254.787C366.68 242.548 376.618 232.22 383.023 223.805L324.955 324.382C318.55 332.797 308.612 343.124 295.141 355.364L353.209 254.787Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M435.37 254.787L353.212 254.784L295.144 355.361L377.302 355.364L435.37 254.787Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M183.921 154.947L248.521 154.95L190.453 255.527L125.853 255.524L183.921 154.947Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M171.992 111.914C170.668 124.537 174.643 138.881 183.92 154.947L125.852 255.524C116.575 239.458 112.599 225.114 113.924 212.491L171.992 111.914Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M307.987 200.562C301.251 207.256 291.203 216.244 277.842 227.528L219.774 328.105C233.135 316.821 243.183 307.832 249.919 301.139L307.987 200.562Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M15.5469 75.1797L44.5359 125.386L-13.5321 225.963L-42.5212 175.756L15.5469 75.1797Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M277.836 227.536C264.033 238.82 253.708 247.904 246.862 254.789L188.794 355.366C195.64 348.481 205.965 339.397 219.768 328.113L277.836 227.536Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M275.358 304.706L464.189 304.713L406.12 405.29L217.29 405.283L275.358 304.706Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M44.5279 125.39L67.3864 125.39L9.31834 225.967L-13.5401 225.966L44.5279 125.39Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M101.341 75.1911L233.863 304.705L175.795 405.282L43.2733 175.768L101.341 75.1911ZM15.5431 75.19L-42.525 175.767L43.277 175.77L101.345 75.1932L15.5431 75.19Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M246.866 254.784L246.534 254.784L188.466 355.361L188.798 355.361L246.866 254.784Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M246.539 254.781L275.362 304.701L217.294 405.277L188.471 355.358L246.539 254.781Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M67.3906 125.391L170.923 304.698L112.855 405.275L9.32257 225.967L67.3906 125.391Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                    <path
-                                        d="M170.921 304.699L233.865 304.701L175.797 405.278L112.853 405.276L170.921 304.699Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="bevel"
-                                    />
-                                </g>
-                                <g
-                                    className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0"
-                                    style={{ mixBlendMode: 'hard-light' }}
-                                >
-                                    <path
-                                        d="M246.544 254.79L246.875 254.79C253.722 247.905 264.046 238.82 277.849 227.537C291.21 216.253 301.259 207.264 307.995 200.57C314.62 193.685 319.147 186.418 321.577 178.768C324.006 171.117 322.846 163.18 318.097 154.956C312.796 145.775 305.342 138.412 295.735 132.865C286.238 127.127 276.189 124.258 265.588 124.257C255.208 124.257 248.416 127.03 245.214 132.576C241.902 137.931 243.006 145.39 248.528 154.953L183.928 154.951C174.652 138.885 170.676 124.541 172 111.918C173.546 99.2946 179.84 89.5408 190.882 82.6559C202.035 75.5798 216.887 72.0421 235.439 72.0428C254.874 72.0435 274.144 75.5825 293.248 82.6598C312.242 89.5457 329.579 99.3005 345.261 111.924C360.942 124.548 373.421 138.892 382.697 154.958C391.311 169.877 395.121 182.978 394.128 194.262C393.355 205.546 389.656 215.396 383.031 223.811C376.627 232.226 366.688 242.554 353.217 254.794L435.375 254.797L464.198 304.716L275.367 304.709L246.544 254.79Z"
-                                        fill="#4B0600"
-                                    />
-                                    <path
-                                        d="M246.544 254.79L246.875 254.79C253.722 247.905 264.046 238.82 277.849 227.537C291.21 216.253 301.259 207.264 307.995 200.57C314.62 193.685 319.147 186.418 321.577 178.768C324.006 171.117 322.846 163.18 318.097 154.956C312.796 145.775 305.342 138.412 295.735 132.865C286.238 127.127 276.189 124.258 265.588 124.257C255.208 124.257 248.416 127.03 245.214 132.576C241.902 137.931 243.006 145.39 248.528 154.953L183.928 154.951C174.652 138.885 170.676 124.541 172 111.918C173.546 99.2946 179.84 89.5408 190.882 82.6559C202.035 75.5798 216.887 72.0421 235.439 72.0428C254.874 72.0435 274.144 75.5825 293.248 82.6598C312.242 89.5457 329.579 99.3005 345.261 111.924C360.942 124.548 373.421 138.892 382.697 154.958C391.311 169.877 395.121 182.978 394.128 194.262C393.355 205.546 389.656 215.396 383.031 223.811C376.627 232.226 366.688 242.554 353.217 254.794L435.375 254.797L464.198 304.716L275.367 304.709L246.544 254.79Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                        strokeLinejoin="round"
-                                    />
-                                </g>
-                                <g
-                                    className="translate-y-0 opacity-100 transition-all delay-300 duration-750 starting:translate-y-4 starting:opacity-0"
-                                    style={{ mixBlendMode: 'hard-light' }}
-                                >
-                                    <path
-                                        d="M67.41 125.402L44.5515 125.401L15.5625 75.1953L101.364 75.1985L233.886 304.712L170.942 304.71L67.41 125.402Z"
-                                        fill="#4B0600"
-                                    />
-                                    <path
-                                        d="M67.41 125.402L44.5515 125.401L15.5625 75.1953L101.364 75.1985L233.886 304.712L170.942 304.71L67.41 125.402Z"
-                                        stroke="#FF750F"
-                                        strokeWidth={1}
-                                    />
-                                </g>
-                            </svg>
-                            <div className="absolute inset-0 rounded-t-lg shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-t-none lg:rounded-r-lg dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]" />
-                        </div>
-                    </main>
-                </div>
-                <div className="hidden h-14.5 lg:block"></div>
-            </div>
+
+            <PageStyles />
+
+            <MainLayout isAuthed={!!auth?.user}>
+                <Hero />
+                <RealtimeSection />
+                <PlatformFeatures />
+                <CodeEditorSection />
+                <DsaLab />
+                <BlackboardSection />
+                <ArchitectureSection />
+                <TechnologySection />
+                <EnterpriseSection />
+                <HowItWorksSection />
+                <StatsSection />
+                <SecuritySection />
+                <FinalCta />
+            </MainLayout>
         </>
     );
 }
