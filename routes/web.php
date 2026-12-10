@@ -17,6 +17,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Module routes - Coming Soon
     Route::get('/workspaces',    fn() => Inertia::render('workspaces/index'))->name('workspaces');
     Route::get('/chat',          fn() => Inertia::render('chat/index'))->name('chat');
+    Route::get('/ai-chat',       fn() => Inertia::render('ai-chat/index'))->name('ai-chat');
     Route::get('/meetings',      fn() => Inertia::render('meetings/index'))->name('meetings');
     Route::get('/whiteboard',    fn() => Inertia::render('whiteboard/index'))->name('whiteboard');
     Route::get('/code-editor',   fn() => Inertia::render('code-editor/index'))->name('code-editor');

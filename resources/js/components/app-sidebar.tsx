@@ -6,30 +6,31 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Bell, Calendar, CheckSquare, ChevronDown, ChevronLeft, ChevronRight,
     Code2, FlaskConical, FolderOpen, HelpCircle, LayoutDashboard,
-    MessageSquare, Palette, PenTool, Settings, Users, Video, X,
+    MessageSquare, Palette, PenTool, Settings, Users, Video, X, Bot,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface SidebarNavItem { title: string; url: string; icon: React.ReactNode; badge?: number; }
 
 const mainNavItems: SidebarNavItem[] = [
-    { title: 'Dashboard',     url: '/dashboard',    icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
-    { title: 'Workspaces',    url: '/workspaces',   icon: <Users           className="h-[18px] w-[18px]" /> },
-    { title: 'Chat',          url: '/chat',         icon: <MessageSquare   className="h-[18px] w-[18px]" />, badge: 3 },
-    { title: 'Meetings',      url: '/meetings',     icon: <Video           className="h-[18px] w-[18px]" /> },
-    { title: 'Whiteboard',    url: '/whiteboard',   icon: <PenTool         className="h-[18px] w-[18px]" /> },
-    { title: 'Code Editor',   url: '/code-editor',  icon: <Code2           className="h-[18px] w-[18px]" /> },
-    { title: 'DSA Lab',       url: '/dsa-lab',      icon: <FlaskConical    className="h-[18px] w-[18px]" /> },
-    { title: 'Tasks',         url: '/tasks',        icon: <CheckSquare     className="h-[18px] w-[18px]" /> },
-    { title: 'Files',         url: '/files',        icon: <FolderOpen      className="h-[18px] w-[18px]" /> },
-    { title: 'Calendar',      url: '/calendar',     icon: <Calendar        className="h-[18px] w-[18px]" /> },
-    { title: 'Notifications', url: '/notifications',icon: <Bell            className="h-[18px] w-[18px]" />, badge: 5 },
-    { title: 'UI/UX Lab',     url: '/ui-lab',       icon: <Palette         className="h-[18px] w-[18px]" /> },
+    { title: 'Dashboard', url: '/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
+    { title: 'Workspaces', url: '/workspaces', icon: <Users className="h-[18px] w-[18px]" /> },
+    { title: 'Chat with AI', url: '/ai-chat', icon: <Bot className="h-[18px] w-[18px]" /> },
+    { title: 'Chat', url: '/chat', icon: <MessageSquare className="h-[18px] w-[18px]" />, badge: 3 },
+    { title: 'Meetings', url: '/meetings', icon: <Video className="h-[18px] w-[18px]" /> },
+    { title: 'Whiteboard', url: '/whiteboard', icon: <PenTool className="h-[18px] w-[18px]" /> },
+    { title: 'Code Editor', url: '/code-editor', icon: <Code2 className="h-[18px] w-[18px]" /> },
+    { title: 'DSA Lab', url: '/dsa-lab', icon: <FlaskConical className="h-[18px] w-[18px]" /> },
+    { title: 'Tasks', url: '/tasks', icon: <CheckSquare className="h-[18px] w-[18px]" /> },
+    { title: 'Files', url: '/files', icon: <FolderOpen className="h-[18px] w-[18px]" /> },
+    { title: 'Calendar', url: '/calendar', icon: <Calendar className="h-[18px] w-[18px]" /> },
+    { title: 'Notifications', url: '/notifications', icon: <Bell className="h-[18px] w-[18px]" />, badge: 5 },
+    { title: 'UI/UX Lab', url: '/ui-lab', icon: <Palette className="h-[18px] w-[18px]" /> },
 ];
 
 const bottomNavItems: SidebarNavItem[] = [
-    { title: 'Settings',      url: '/settings', icon: <Settings   className="h-[18px] w-[18px]" /> },
-    { title: 'Help & Support', url: '/help',    icon: <HelpCircle className="h-[18px] w-[18px]" /> },
+    { title: 'Settings', url: '/settings', icon: <Settings className="h-[18px] w-[18px]" /> },
+    { title: 'Help & Support', url: '/help', icon: <HelpCircle className="h-[18px] w-[18px]" /> },
 ];
 
 /* ────────────────────────────────────────────────────────────────── */
@@ -41,26 +42,26 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProps) {
-    const page     = usePage<SharedData>();
+    const page = usePage<SharedData>();
     const { auth } = page.props;
     const isMobile = useIsMobile();
     // Desktop: collapsed by default per user request
-    const [collapsed, setCollapsed] = useState(true);
+    const [collapsed, setCollapsed] = useState(false);
 
     // Close mobile sidebar on navigation
     useEffect(() => {
         if (mobileOpen && onMobileClose) onMobileClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page.url]);
 
     const initials = auth.user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
     const isActive = (url: string) => page.url === url || page.url.startsWith(url + '/');
 
     /* ── Shared helpers ─────────────────────────────────── */
-    const base    = 'group relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium transition-all duration-150';
-    const active  = 'bg-[#4169FF]/10 dark:bg-[#4169FF]/20 text-[#4169FF] dark:text-white';
+    const base = 'group relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium transition-all duration-150';
+    const active = 'bg-[#4169FF]/10 dark:bg-[#4169FF]/20 text-[#4169FF] dark:text-white';
     const inactive = 'text-slate-500 dark:text-white/50 hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-800 dark:hover:text-white/85';
-    const icoActive   = 'text-[#4169FF] dark:text-[#6B8AFF]';
+    const icoActive = 'text-[#4169FF] dark:text-[#6B8AFF]';
     const icoInactive = 'text-slate-400 dark:text-white/40 group-hover:text-slate-600 dark:group-hover:text-white/65';
 
     /* ── Sidebar inner ──────────────────────────────────── */
@@ -76,7 +77,7 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
                     <>
                         <Link href="/dashboard" className="flex items-center gap-2">
                             <img src="/assets/img/logo-2.png" alt="NEXORA" className="block dark:hidden h-20 w-auto object-contain" />
-                            <img src="/assets/img/logo.png"   alt="NEXORA" className="hidden dark:block h-20 w-auto object-contain" />
+                            <img src="/assets/img/logo.png" alt="NEXORA" className="hidden dark:block h-20 w-auto object-contain" />
                         </Link>
                         {isDrawer ? (
                             <button onClick={onMobileClose} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 dark:text-white/40 transition hover:bg-slate-100 dark:hover:bg-white/[0.07]" aria-label="Close sidebar">
